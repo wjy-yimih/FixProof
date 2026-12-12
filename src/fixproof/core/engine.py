@@ -1,6 +1,8 @@
 import asyncio
 import platform
 import time
+from collections import OrderedDict
+from copy import deepcopy
 
 import httpx
 
@@ -18,18 +20,37 @@ def degraded(q, ev, reason, status=UNKNOWN):
     return [Check(py, status, reason, advice) for py in q.pythons]
 
 
+# Cache only verified public metadata, never verdicts or private input.
+_public = OrderedDict()
+
+
+async def metadata(q, ev):
+    key = (q.package, q.spec, q.kind, q.repo, q.ref)
+    saved = _public.get(key)
+    if saved and time.monotonic() - saved[0] < 120:
+        clone = deepcopy(saved[1])
+        clone.notes.append("Public metadata reused for at most 120 seconds. Resolver rerun.")
+        return clone, saved[2]
+    async with httpx.AsyncClient(
+        timeout=httpx.Timeout(8.0, connect=5.5),
+        follow_redirects=False,
+        headers={"User-Agent": "FixProof/0.1 (public compatibility check)"},
+    ) as client:
+        deps = await lookup(client, q, ev)
+    _public[key] = (time.monotonic(), deepcopy(ev), deps)
+    _public.move_to_end(key)
+    if len(_public) > 128:
+        _public.popitem(last=False)
+    return ev, deps
+
+
 async def verify(q, *, seconds=15.0, solver_seconds=12.0):
     start = time.monotonic()
     duration = min(15.0, max(0.001, seconds))
     ev = Evidence()
     try:
         async with asyncio.timeout(duration):
-            async with httpx.AsyncClient(
-                timeout=httpx.Timeout(8.0, connect=5.5),
-                follow_redirects=False,
-                headers={"User-Agent": "FixProof/0.1 (public compatibility check)"},
-            ) as client:
-                deps = await lookup(client, q, ev)
+            ev, deps = await metadata(q, ev)
             remaining = min(solver_seconds, start + duration - time.monotonic() - 0.15)
             checks = await parallel(*(solve(q, ev, deps, py, remaining) for py in q.pythons))
     except Stop as exc:

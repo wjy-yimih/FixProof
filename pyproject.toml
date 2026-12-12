@@ -27,3 +27,6 @@ markers = ["live: uses GitHub, PyPI and the native resolver over the network"]
 
 [tool.ruff]
 line-length = 100
+
+[tool.ruff.lint]
+select = ["F", "I", "E4", "E7", "E9"]

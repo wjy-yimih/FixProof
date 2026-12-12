@@ -2,7 +2,7 @@
 
 import asyncio
 import os
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
 import httpx
 from packaging.requirements import Requirement
@@ -96,8 +96,10 @@ async def matching_release(client, q, ev):
     ordered = sorted(versions)
     for i in range(0, min(len(ordered), 9), 3):
         batch = ordered[i : i + 3]
-        matches = await parallel(*(check(t[1]) for t in batch))
+        matches = await asyncio.gather(*(check(t[1]) for t in batch), return_exceptions=True)
         for (_, tag, v), hit in zip(batch, matches):
+            if isinstance(hit, BaseException):
+                raise hit
             if hit:
                 ev.tag = tag
                 ev.urls["Ancestry"] = f"{web}/compare/{ev.sha}...{quote(tag, safe='')}"
@@ -129,12 +131,13 @@ async def lookup(client: httpx.AsyncClient, q: Query, ev: Evidence):
             matching_release(client, q, ev), get(client, index + "/json")
         )
         urls = (meta["info"].get("project_urls") or {}).values()
-        if not any(
-            ("github.com/" + q.repo) in (u or "").lower().rstrip("/").removesuffix(".git")
-            and (u or "").lower().split("github.com/")[-1].split("/")[:2]
-            in [q.repo.split("/"), (q.repo + ".git").split("/")]
-            for u in urls
-        ):
+
+        def same_repo(url):
+            parsed = urlsplit(url or "")
+            path = "/".join(parsed.path.strip("/").split("/")[:2]).lower().removesuffix(".git")
+            return parsed.hostname == "github.com" and path == q.repo
+
+        if not any(same_repo(u) for u in urls):
             raise Stop("PyPI project URLs do not verify the repository. Check the mapping.")
     else:
         meta = await get(client, index + "/json")

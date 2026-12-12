@@ -15,7 +15,7 @@ GH = re.compile(
     re.IGNORECASE,
 )
 PY = re.compile(
-    r"\b(?:python|py|cpython)\s*[:=]?\s*(3\.\d{1,2}(?:\.\d+)?)(?:(?:\s*(?:and|vs\.?|or|,|/|&|、)\s*)(?:python\s*)?(3\.\d{1,2}(?:\.\d+)?))?",
+    r"\b(?:python|py|cpython)\s*[:=]?\s*3\.\d{1,2}(?:\.\d+)?(?:(?:\s*(?:and|vs\.?|or|,|/|&|、)\s*)(?:python\s*)?3\.\d{1,2}(?:\.\d+)?)*",
     re.IGNORECASE,
 )
 NAME = r"[a-zA-Z0-9][\w.-]{0,99}"
@@ -52,10 +52,12 @@ def parse(text: str, previous: Query | None = None) -> Query:
         r"https?://(?!github\.com/)", text, re.IGNORECASE
     ):
         raise ValueError(HINT)
+    if any(s in text for s in ("[", "]", "===")):
+        raise ValueError(HINT)
     py = []
 
     def collect(m):
-        py.extend(x for x in m.groups() if x)
+        py.extend(re.findall(r"3\.\d{1,2}(?:\.\d+)?", m.group()))
         return " "
 
     rest = PY.sub(collect, text)
@@ -80,6 +82,8 @@ def parse(text: str, previous: Query | None = None) -> Query:
         if "://" in rest or "/" in rest or "#" in rest:
             raise ValueError(HINT)
         rest = re.sub(r"\b(" + NAME + r")\s+(?:v)?(\d+\.\d+(?:\.\d+)?)(?=\s|$)", r"\1==\2", rest)
+    if re.search(r"[<>=!~]", TOKEN.sub("", rest)):
+        raise ValueError(HINT)
     parts = [requirement(x.group()) for x in TOKEN.finditer(rest)]
     bare = []
     for line in TOKEN.sub(" ", rest).splitlines():
@@ -90,8 +94,11 @@ def parse(text: str, previous: Query | None = None) -> Query:
             flags=re.IGNORECASE,
         )
         line = line.strip(" :,?.\t")
-        if not m and line and re.fullmatch(NAME, line) and not line[0].isdigit():
-            bare.append(requirement(line))
+        if not m and line:
+            if re.fullmatch(NAME, line) and not line[0].isdigit():
+                bare.append(requirement(line))
+            elif not (previous and re.search("增加|限制|改|去掉|删除", rest)):
+                raise ValueError(HINT)
     if not m:
         incremental = (
             previous

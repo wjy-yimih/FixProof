@@ -152,11 +152,12 @@ def concrete_conflict(q, ev, requires, py):
                 if clash:
                     proposal = name + str(specs)
                     if a.operator == ">=" and b.operator in ("<=", "<"):
-                        # Choose a demonstrably sufficient ceiling at the upstream minimum.
+                        # Preserve all other clauses and allow patches in the required minor line.
                         proposal = name + str(
                             SpecifierSet(
                                 ",".join(
-                                    [str(x) for x in r.specifier if x != b] + ["<=" + a.version]
+                                    [str(x) for x in r.specifier if x != b]
+                                    + ["<" + str(va.major) + "." + str(va.minor + 1)]
                                 )
                             )
                         )
@@ -220,7 +221,11 @@ async def solve(q, ev, requires, py, remaining):
                 )
                 try:
                     retry, _ = await run_uv(alt, py)
-                    if not retry and replacement != needs:
+                    if (
+                        not retry
+                        and replacement != needs
+                        and len(Requirement(limit).specifier) == 1
+                    ):
                         replacement = needs
                         alt[i + 1] = replacement
                         retry, _ = await run_uv(alt, py)
