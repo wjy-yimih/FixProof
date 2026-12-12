@@ -1,0 +1,7 @@
+CLI 4.94s | 'Can the judges install the fix in psf/requests#7328 on Python 3.9? Check Python 3.11 too.' ('--follow-up', 'add constraint urllib3<1.20')
+CLI 8.22s | 'requests==2.34.0 Python 3.11' ('--solver-timeout', '0.002')
+CLI 7.20s | 'requests==2.34.0\nurllib3<2\nPython 3.11' ()
+PASS 1 | 4110 ms | PYTHON_INCOMPATIBLE, SOLVED
+PASS 2 | 156 ms | PYTHON_INCOMPATIBLE, CONFLICT
+PASS 3 | 7546 ms | VERSION_ONLY_NOT_SOLVED
+PASS 4 | 6469 ms | SOLVED

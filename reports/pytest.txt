@@ -1,0 +1,14 @@
+ACP **SOLVED** ACK=6.4ms total=8.331s
+ACP **CONFLICT** ACK=4.8ms total=0.153s
+ACP **PYTHON_INCOMPATIBLE** ACK=0.5ms total=0.002s
+...................
+============================= slowest 8 durations =============================
+12.85s call     tests/test_acp.py::test_acp_local
+6.99s call     tests/test_live.py::test_released_pull
+5.32s call     tests/test_live.py::test_commit
+3.95s call     tests/test_live.py::test_source_only
+0.15s call     tests/test_live.py::test_recompute
+0.08s call     tests/test_live.py::test_requirements
+0.01s setup    tests/test_acp.py::test_acp_local
+0.01s call     tests/test_live.py::test_actual_deadline
+19 passed in 31.37s
