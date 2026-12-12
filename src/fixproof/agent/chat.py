@@ -44,6 +44,7 @@ class Chat:
                 await ctx.send(sender, ack, timeout=2)
         except TimeoutError:
             pass
+        await asyncio.sleep(0)  # release the loop to deliver the ACK before any other work
         sid = hmac.digest(self.salt, f"{sender}:{ctx.session}".encode(), "sha256")
         key = (sid, msg.msg_id)
         if key in self.seen:

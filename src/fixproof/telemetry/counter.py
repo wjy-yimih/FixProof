@@ -29,15 +29,14 @@ async def post(sender):
     if not project or not key or not sender.strip() or endpoint != ENDPOINT:
         return False
     try:
-        async with (
-            asyncio.timeout(3),
-            httpx.AsyncClient(timeout=3, follow_redirects=False) as client,
-        ):
-            r = await client.post(
-                endpoint,
-                headers={"Content-Type": "application/json", "X-MS-Ingest-Key": key},
-                json=payload(project, key, sender),
-            )
+        async with asyncio.timeout(3):
+            client = await asyncio.to_thread(httpx.AsyncClient, timeout=3, follow_redirects=False)
+            async with client:
+                r = await client.post(
+                    endpoint,
+                    headers={"Content-Type": "application/json", "X-MS-Ingest-Key": key},
+                    json=payload(project, key, sender),
+                )
             return r.is_success
     except (OSError, ValueError, httpx.HTTPError, TimeoutError):
         return False

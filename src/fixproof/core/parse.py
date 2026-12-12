@@ -54,6 +54,9 @@ def parse(text: str, previous: Query | None = None) -> Query:
         raise ValueError(HINT)
     if any(s in text for s in ("[", "]", "===")):
         raise ValueError(HINT)
+    text = re.sub(r"增加|加上|添加|改成|改为|更改|改用|限制|上限|换成", " change ", text)
+    text = re.sub(r"仅用|依赖|约束|再试|请用|用|在|测试|版本|，|。|：|能否安装|吗|？", " ", text)
+    text = text.replace("和", " and ")
     py = []
 
     def collect(m):
@@ -84,6 +87,8 @@ def parse(text: str, previous: Query | None = None) -> Query:
         rest = re.sub(r"\b(" + NAME + r")\s+(?:v)?(\d+\.\d+(?:\.\d+)?)(?=\s|$)", r"\1==\2", rest)
     if re.search(r"[<>=!~]", TOKEN.sub("", rest)):
         raise ValueError(HINT)
+    if m and GH.search(rest):
+        raise ValueError("One GitHub reference per check.")
     parts = [requirement(x.group()) for x in TOKEN.finditer(rest)]
     bare = []
     for line in TOKEN.sub(" ", rest).splitlines():
@@ -109,7 +114,13 @@ def parse(text: str, previous: Query | None = None) -> Query:
                     r"(?i)\b(add|with|constraint|limit|change|set|instead|now)\b|增加|限制|改", rest
                 )
                 or all(canonicalize_name(Requirement(p).name) != previous.package for p in parts)
-                and not PY.search(text)
+                and (
+                    not PY.search(text)
+                    or all(
+                        Requirement(p).name in {Requirement(old).name for old in previous.limits}
+                        for p in parts
+                    )
+                )
             )
         )
         if incremental:

@@ -31,11 +31,14 @@ async def metadata(q, ev):
         clone = deepcopy(saved[1])
         clone.notes.append("Public metadata reused for at most 120 seconds. Resolver rerun.")
         return clone, saved[2]
-    async with httpx.AsyncClient(
-        timeout=httpx.Timeout(8.0, connect=5.5),
+    # TLS roots and OS proxy discovery may block the Windows event loop.
+    client = await asyncio.to_thread(
+        httpx.AsyncClient,
+        timeout=httpx.Timeout(6.0, connect=4.0),
         follow_redirects=False,
         headers={"User-Agent": "FixProof/0.1 (public compatibility check)"},
-    ) as client:
+    )
+    async with client:
         deps = await lookup(client, q, ev)
     _public[key] = (time.monotonic(), deepcopy(ev), deps)
     _public.move_to_end(key)
@@ -55,7 +58,9 @@ async def verify(q, *, seconds=15.0, solver_seconds=12.0):
             checks = await parallel(*(solve(q, ev, deps, py, remaining) for py in q.pythons))
     except Stop as exc:
         checks = degraded(q, ev, str(exc), exc.status)
-    except (TimeoutError, httpx.TimeoutException):
+    except httpx.TimeoutException:
+        checks = degraded(q, ev, "Public metadata request timed out twice. No result inferred.")
+    except TimeoutError:
         checks = degraded(q, ev, "Evidence or solver deadline reached. No result inferred.")
     except (httpx.HTTPError, ValueError, KeyError, TypeError, OSError) as exc:
         checks = degraded(

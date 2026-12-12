@@ -42,7 +42,16 @@ async def get(client, url):
         token = os.getenv("GITHUB_TOKEN", "").strip()
         if token:
             headers["Authorization"] = "Bearer " + token
-    r = await client.get(url, headers=headers)
+    # One retry for transient read/connect failures. The outer deadline still wins.
+    try:
+        r = await client.get(url, headers=headers)
+    except (httpx.TimeoutException, httpx.ConnectError, httpx.RemoteProtocolError):
+        await asyncio.sleep(0.08)
+        r = await client.get(url, headers=headers)
+    else:
+        if r.status_code in (502, 503, 504) and not r.headers.get("retry-after"):
+            await asyncio.sleep(0.15)
+            r = await client.get(url, headers=headers)
     if not r.is_success:
         where = "GitHub" if "github.com" in url else "PyPI"
         raise Stop(f"{where} HTTP {r.status_code}. Metadata unavailable or rate limited.")
@@ -59,6 +68,8 @@ async def matching_release(client, q, ev):
         get(client, root + ("/pulls/" if ispr else "/commits/") + q.ref),
         get(client, root + "/releases?per_page=50"),
     )
+    if ispr and data.get("merged") is None:
+        raise Stop("PR merge status was not supplied.")
     if ispr and not data.get("merged"):
         raise Stop("PR is not merged. No merge commit to verify.", Status.NOT_MERGED)
     ev.sha = data["merge_commit_sha"] if ispr else data["sha"]
@@ -94,16 +105,25 @@ async def matching_release(client, q, ev):
         )
 
     ordered = sorted(versions)
-    for i in range(0, min(len(ordered), 9), 3):
-        batch = ordered[i : i + 3]
-        matches = await asyncio.gather(*(check(t[1]) for t in batch), return_exceptions=True)
-        for (_, tag, v), hit in zip(batch, matches):
+    # Most fixes ship in the first candidate. Fetch its PyPI evidence in parallel.
+    # Check later tags only if the earlier ones do not contain the commit.
+    for start, stop in ((0, 1), (1, 3), (3, 6), (6, 9)):
+        batch = ordered[start:stop]
+        if not batch:
+            break
+        first_url = f"https://pypi.org/pypi/{q.package}/{batch[0][2]}/json"
+        results = await asyncio.gather(
+            *(check(t[1]) for t in batch), get(client, first_url), return_exceptions=True
+        )
+        for pos, (_, tag, v) in enumerate(batch):
+            hit = results[pos]
             if isinstance(hit, BaseException):
                 raise hit
             if hit:
                 ev.tag = tag
                 ev.urls["Ancestry"] = f"{web}/compare/{ev.sha}...{quote(tag, safe='')}"
-                return v
+                exact = results[-1] if pos == 0 and isinstance(results[-1], dict) else None
+                return v, exact
     if len(ordered) > 9:
         raise Stop("Comparison budget exhausted. Earliest inclusion is unconfirmed.")
     raise Stop(
@@ -126,8 +146,9 @@ async def parallel(*calls):
 async def lookup(client: httpx.AsyncClient, q: Query, ev: Evidence):
     index = f"https://pypi.org/pypi/{q.package}"
     ev.urls["PyPI"] = index + "/json"
+    prefetched = None
     if q.repo:
-        version, meta = await parallel(
+        (version, prefetched), meta = await parallel(
             matching_release(client, q, ev), get(client, index + "/json")
         )
         urls = (meta["info"].get("project_urls") or {}).values()
@@ -161,7 +182,11 @@ async def lookup(client: httpx.AsyncClient, q: Query, ev: Evidence):
             "Matching GitHub tag is not published under this version on PyPI.", Status.UNRELEASED
         )
     ev.urls["PyPI"] = f"{index}/{name}/json"
-    exact = meta if meta["info"]["version"] == name else await get(client, ev.urls["PyPI"])
+    if q.repo:
+        ev.urls["Tag"] = f"https://github.com/{q.repo}/releases/tag/{quote(ev.tag, safe='')}"
+    exact = prefetched or (
+        meta if meta["info"]["version"] == name else await get(client, ev.urls["PyPI"])
+    )
     if canonicalize_name(exact["info"]["name"]) != q.package or ver(
         exact["info"]["version"]
     ) != Version(name):

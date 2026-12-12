@@ -9,6 +9,7 @@ import sys
 import tempfile
 import time
 import urllib.request
+from functools import lru_cache
 from pathlib import Path
 
 from packaging.requirements import Requirement
@@ -38,6 +39,7 @@ def command(requirements, py):
     return "@(" + payload + ") | uv " + " ".join(OPTIONS + [py, "-"])
 
 
+@lru_cache(maxsize=1)
 def environment():
     allow = {
         "PATH",
@@ -85,7 +87,7 @@ async def run_uv(reqs, py):
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
             creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
-            env=environment(),
+            env=await asyncio.to_thread(environment),
         )
         try:
             stdout, stderr = await p.communicate(("\n".join(reqs) + "\n").encode("ascii"))
