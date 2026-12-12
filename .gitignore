@@ -19,3 +19,8 @@ dist/
 *.seed
 *.db
 *.log
+*_storage.json
+*_private_keys.json
+*.wallet
+*.pem.*
+.agentverse/
