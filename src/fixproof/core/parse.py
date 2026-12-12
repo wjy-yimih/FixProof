@@ -48,7 +48,9 @@ def parse(text: str, previous: Query | None = None) -> Query:
     ):
         raise ValueError(HINT)
     text = re.sub(r"(?m)(?:^|\s+)#[^\n]*", " ", text.strip())
-    if re.search(r"(^|\s)-\S", text) or re.search(r"https?://(?!github\.com/)", text, re.IGNORECASE):
+    if re.search(r"(^|\s)-\S", text) or re.search(
+        r"https?://(?!github\.com/)", text, re.IGNORECASE
+    ):
         raise ValueError(HINT)
     py = []
 

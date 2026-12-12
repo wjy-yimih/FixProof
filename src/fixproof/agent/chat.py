@@ -1,0 +1,86 @@
+"""Transport-independent ACP handler shared by the uAgent and local loopback test."""
+
+import asyncio
+import hmac
+import secrets
+import time
+from collections import OrderedDict
+from datetime import UTC, datetime
+from uuid import uuid4
+
+from uagents_core.contrib.protocols.chat import (
+    ChatAcknowledgement,
+    ChatMessage,
+    EndSessionContent,
+    StartSessionContent,
+    TextContent,
+)
+
+from ..core.engine import verify
+from ..core.parse import HINT, parse
+from ..core.render import markdown
+from ..telemetry.counter import record
+
+
+def now():
+    return datetime.now(UTC)
+
+
+class Chat:
+    def __init__(self, counter=None, log_path=None):
+        self.counter = counter
+        self.log_path = log_path
+        self.salt = secrets.token_bytes(32)
+        self.sessions = OrderedDict()
+        self.seen = OrderedDict()
+        self.capacity = asyncio.Semaphore(6)
+
+    async def handle(self, ctx, sender, msg):
+        start = time.monotonic()
+        ack = ChatAcknowledgement(timestamp=now(), acknowledged_msg_id=msg.msg_id)
+        # The ACK must precede state changes, telemetry, parsing and all network lookups.
+        try:
+            async with asyncio.timeout(2):
+                await ctx.send(sender, ack, timeout=2)
+        except TimeoutError:
+            pass
+        sid = hmac.digest(self.salt, f"{sender}:{ctx.session}".encode(), "sha256")
+        key = (sid, msg.msg_id)
+        if key in self.seen:
+            return
+        self.seen[key] = True
+        if len(self.seen) > 2048:
+            self.seen.popitem(last=False)
+        if any(isinstance(item, (StartSessionContent, EndSessionContent)) for item in msg.content):
+            self.sessions.pop(sid, None)
+        text = " ".join(
+            item.text.strip() for item in msg.content if isinstance(item, TextContent)
+        ).strip()
+        if not text:
+            return
+        if self.counter is not None:
+            self.counter.track(sender)
+        last = self.sessions.get(sid)
+        old = last[1] if last and start - last[0] < 1200 else None
+        try:
+            q = parse(text, old)
+            self.sessions[sid] = (start, q)
+            self.sessions.move_to_end(sid)
+            if len(self.sessions) > 256:
+                self.sessions.popitem(last=False)
+            async with asyncio.timeout(max(0.01, 15.6 - (time.monotonic() - start))):
+                async with self.capacity:
+                    report = await verify(q, seconds=15 - (time.monotonic() - start))
+                reply = markdown(report, compact=True)
+                await asyncio.to_thread(record, report, self.log_path)
+        except ValueError:
+            reply = "FixProof · " + HINT
+        except Exception:
+            reply = "FixProof · VERSION_ONLY_NOT_SOLVED · Verification unavailable. Retry shortly."
+        if any(isinstance(it, EndSessionContent) for it in msg.content):
+            self.sessions.pop(sid, None)
+        result = ChatMessage(
+            timestamp=now(), msg_id=uuid4(), content=[TextContent(type="text", text=reply)]
+        )
+        async with asyncio.timeout(max(0.01, 19.5 - (time.monotonic() - start))):
+            await ctx.send(sender, result, timeout=3)
