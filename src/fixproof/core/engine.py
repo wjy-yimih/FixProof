@@ -1,0 +1,49 @@
+import asyncio
+import platform
+import time
+
+import httpx
+
+from .evidence import Stop, lookup, parallel
+from .solver import solve
+from .types import UNKNOWN, Check, Evidence, Report, Status
+
+
+def degraded(q, ev, reason, status=UNKNOWN):
+    advice = "Retry after the evidence becomes available."
+    if status == Status.UNRELEASED:
+        advice = "Wait for a verified stable distribution or inspect backport evidence."
+    if status == Status.NOT_MERGED:
+        advice = "Recheck after the PR is merged."
+    return [Check(py, status, reason, advice) for py in q.pythons]
+
+
+async def verify(q, *, seconds=15.0, solver_seconds=12.0):
+    start = time.monotonic()
+    duration = min(15.0, max(0.001, seconds))
+    ev = Evidence()
+    try:
+        async with asyncio.timeout(duration):
+            async with httpx.AsyncClient(
+                timeout=httpx.Timeout(8.0, connect=5.5),
+                follow_redirects=False,
+                headers={"User-Agent": "FixProof/0.1 (public compatibility check)"},
+            ) as client:
+                deps = await lookup(client, q, ev)
+            remaining = min(solver_seconds, start + duration - time.monotonic() - 0.15)
+            checks = await parallel(*(solve(q, ev, deps, py, remaining) for py in q.pythons))
+    except Stop as exc:
+        checks = degraded(q, ev, str(exc), exc.status)
+    except (TimeoutError, httpx.TimeoutException):
+        checks = degraded(q, ev, "Evidence or solver deadline reached. No result inferred.")
+    except (httpx.HTTPError, ValueError, KeyError, TypeError, OSError) as exc:
+        checks = degraded(
+            q, ev, "Public metadata could not be verified (" + type(exc).__name__ + ")."
+        )
+    return Report(
+        q,
+        ev,
+        checks,
+        round((time.monotonic() - start) * 1000),
+        platform.system() + " " + platform.machine(),
+    )
