@@ -83,3 +83,19 @@ async def test_real_target_switches():
             "--python-platform " + target in md and "POSIX shell" in md and "PowerShell" not in md
         )
         print("uv", target, r.checks[0].status, r.elapsed_ms)
+
+
+def test_routing_prefix_is_scoped():
+    from fixproof.agent.chat import strip_recipient
+
+    prompt = "psf/requests#7328 Python 3.9 and 3.11"
+    assert strip_recipient("@fixproof " + prompt, "local", "fixproof") == prompt
+    assert strip_recipient("@local", "local", "fixproof") == ""
+    for other in [
+        "@someone " + prompt,
+        "@localother " + prompt,
+        "requests @ https://example.org Python 3.11",
+    ]:
+        assert strip_recipient(other, "local", "fixproof") == other
+        with pytest.raises(ValueError):
+            parse(strip_recipient(other, "local", "fixproof"))

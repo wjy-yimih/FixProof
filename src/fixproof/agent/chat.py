@@ -2,6 +2,8 @@
 
 import asyncio
 import hmac
+import os
+import re
 import secrets
 import time
 from collections import OrderedDict
@@ -24,6 +26,15 @@ from ..telemetry.counter import record
 
 def now():
     return datetime.now(UTC)
+
+
+def strip_recipient(text, address, handle):
+    """Remove only the leading ASI:One routing mention for this specific uAgent."""
+    recipients = {address.lower(), handle.lower().strip().lstrip("@")}
+    match = re.match(r"^@([a-zA-Z0-9_-]+)(?=\s|$)", text)
+    if match and match[1].lower() in recipients:
+        return text[match.end() :].strip()
+    return text
 
 
 class Chat:
@@ -60,6 +71,7 @@ class Chat:
         text = " ".join(
             item.text.strip() for item in msg.content if isinstance(item, TextContent)
         ).strip()
+        text = strip_recipient(text, ctx.agent.address, os.getenv("AGENT_HANDLE") or "fixproof")
         if not text:
             return
         if self.counter is not None:

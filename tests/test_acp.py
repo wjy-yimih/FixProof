@@ -68,8 +68,8 @@ async def test_acp_local(tmp_path):
             assert (await receive(ChatAcknowledgement)).acknowledged_msg_id == mid
             assert not log.exists() and sender._message_queue.empty()
             for question, goal in [
-                ("requests==2.34.0 Python 3.11", "**SOLVED**"),
-                ("add constraint urllib3<1.20", "**CONFLICT**"),
+                (f"@{server.address} requests==2.34.0 Python 3.11", "**SOLVED**"),
+                (f"@{server.address} add constraint urllib3<1.20", "**CONFLICT**"),
                 ("change Python 3.9", "**PYTHON_INCOMPATIBLE**"),
             ]:
                 mid = uuid4()

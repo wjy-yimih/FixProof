@@ -1,0 +1,8 @@
+ACP **SOLVED** ACK=4.9ms total=9.498s
+ACP **CONFLICT** ACK=5.8ms total=0.156s
+ACP **PYTHON_INCOMPATIBLE** ACK=2.0ms total=0.002s
+.................uv x86_64-unknown-linux-gnu SOLVED 78
+uv x86_64-pc-windows-msvc SOLVED 78
+uv aarch64-apple-darwin SOLVED 94
+........
+25 passed in 31.95s
