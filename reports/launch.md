@@ -1,4 +1,6 @@
-# FixProof · 2026-12-13 公网验收
+# FixProof · 2026-12-13 首次公网验收
+
+本文记录 Windows 上的首次验收。[迁移后的 Linux 公网复测](../ITERATION_LOG.md) 已完成。
 
 **入口**　[ASI:One](https://asi1.ai/ai/fixproof) · [Agentverse](https://agentverse.ai/agents/details/agent1qwtcz8eydfvp08aelxfrz2ud3tk77j03wg9k0ml8hh8xefkx5lqk2dnd7gt/profile) · [Merry Shipmas 草稿](https://app.merryshipmas.com/ms/submit)
 

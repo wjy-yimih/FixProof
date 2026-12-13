@@ -1,0 +1,43 @@
+#!/usr/bin/python3
+"""Local read-only health summary. No user content, addresses or service environment."""
+import json
+import subprocess
+from collections import Counter, deque
+from pathlib import Path
+
+props = ["ActiveState", "SubState", "UnitFileState", "NRestarts", "MemoryCurrent", "ActiveEnterTimestamp"]
+status = subprocess.run(["systemctl", "show", "fixproof.service", "--property="+",".join(props)],
+                        capture_output=True, text=True, check=True)
+print(status.stdout.strip())
+base = Path("/var/log/fixproof")
+log = base/"worker.log"
+if log.exists():
+    with log.open("rb") as f:
+        f.seek(max(0,log.stat().st_size-262144))
+        lines = f.read().decode(errors="replace").splitlines()
+    since = max((n for n,line in enumerate(lines) if line.startswith("Event counting ")),default=0)
+    known = [x for x in lines if x in ("Event counting ON","Event counting OFF")]
+    print(known[-1] if known else "Counting state unavailable in current log")
+    print("API registration seen:",any("Registration on Almanac API successful" in x for x in lines[since:]))
+    print("Mailbox warnings in current log segment:",sum("Failed to connect to mailbox" in x or "Failed to retrieve messages" in x for x in lines[since:]))
+stats=Counter()
+rows=deque(maxlen=1)
+path=base/"trials.jsonl"
+if path.exists():
+    with path.open() as f:
+        for line in f:
+            try:
+                obj=json.loads(line)
+                if "acp" not in obj:continue
+                acp=obj["acp"]
+                rows.append((int(acp["reply_ms"]),acp.get("ack_ms")))
+                stats["checks"]+=1
+                stats["delivered"]+=int(acp["delivered"] is True)
+                stats["under20s"]+=int(acp["reply_ms"]<20000)
+                stats["conflicts"]+=int(any(x["status"]=="CONFLICT" for x in obj["outcomes"]))
+            except (ValueError, KeyError, TypeError):
+                continue
+print("Current log only, checks not unique users:",dict(stats))
+if rows:
+    reply,ack=rows[-1]
+    print("Last reply ms:",reply, "ACK confirmed ms:",ack if isinstance(ack,int) else "unknown")

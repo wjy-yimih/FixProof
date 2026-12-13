@@ -1,0 +1,38 @@
+[Unit]
+Description=FixProof Agentverse Mailbox worker
+After=network-online.target
+Wants=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+User=fixproof
+Group=fixproof
+WorkingDirectory=/var/lib/fixproof
+StateDirectory=fixproof
+StateDirectoryMode=0700
+CacheDirectory=fixproof
+CacheDirectoryMode=0700
+LogsDirectory=fixproof
+LogsDirectoryMode=0700
+EnvironmentFile=/etc/fixproof/agent.env
+Environment="HOME=/var/lib/fixproof" "PATH=/opt/fixproof/venv/bin:/usr/bin:/bin" "XDG_CACHE_HOME=/var/cache/fixproof" "PYTHONDONTWRITEBYTECODE=1" "PYTHONUNBUFFERED=1"
+ExecStart=/opt/fixproof/venv/bin/python -m fixproof.agent.server
+Restart=always
+RestartSec=5
+TimeoutStopSec=45
+UMask=0077
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+CapabilityBoundingSet=
+StandardOutput=append:/var/log/fixproof/worker.log
+StandardError=inherit
+
+[Install]
+WantedBy=multi-user.target

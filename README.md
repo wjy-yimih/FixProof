@@ -2,11 +2,48 @@
 ![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3)
 ![tag:hackathon](https://img.shields.io/badge/hackathon-5F43F1)
 
-Can the judges resolve your fix on their Python version? Give FixProof a public pull request or a PyPI requirement and compare target environments. No private code is needed.
+Which PyPI release contains a GitHub fix, and will its dependencies resolve on your Python version? FixProof traces the merge, checks the package metadata and runs uv for each target. You can try it with a public PR or just two lines from your requirements file.
 
-## Try a public query
+**[Chat with @fixproof on ASI:One](https://asi1.ai/ai/fixproof)** · [Agentverse](https://agentverse.ai/agents/details/agent1qwtcz8eydfvp08aelxfrz2ud3tk77j03wg9k0ml8hh8xefkx5lqk2dnd7gt/profile) · [Iteration log](ITERATION_LOG.md)
 
-Use CPython 3.11 on Windows with PowerShell. The service runs on one interpreter and targets others through uv. The constraints file lists the direct dependency versions used for the Day 1 run.
+Agent address `agent1qwtcz8eydfvp08aelxfrz2ud3tk77j03wg9k0ml8hh8xefkx5lqk2dnd7gt`
+
+## Try it in one message
+
+Sign in to ASI:One and paste this line.
+
+```text
+Can the judges install the fix in psf/requests#7328 on Python 3.9? Check Python 3.11 too.
+```
+
+The first matching release was Requests 2.34.0. It excluded Python 3.9 and resolved on 3.11. In the same chat, send `add constraint urllib3<1.20` to see the conflict and a separately verified alternative.
+
+These standalone requests also work without a GitHub link.
+
+- **Debug a pin** · `Check requests==2.34.0 with urllib3<1.20 on Python 3.11`
+- **Check an upgrade** · `Upgrade httpx==0.28.1 anyio<5 on Python 3.11 and 3.12`
+
+## Run locally
+
+Use Python 3.11 or 3.12 in the repository root. The CLI works without an Agentverse account. It checks dependency resolution only. It never installs your target packages or executes their code.
+
+### Linux and macOS
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install -c constraints-tested.txt -e '.[agent,test]'
+python -m fixproof.cli 'psf/requests#7328 Python 3.9 and 3.11' --follow-up 'add constraint urllib3<1.20'
+python -m pytest -q
+```
+
+For an independent check, copy the POSIX command in a report into a shell with uv installed. Here is the successful Python 3.11 case.
+
+```sh
+printf '%s\n' requests==2.34.0 | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.11 --python-platform x86_64-unknown-linux-gnu -
+```
+
+### Windows PowerShell
 
 ```powershell
 py -3.11 -m venv .venv
@@ -47,12 +84,6 @@ The engine checks stable GitHub Releases by publication time, in a window of 50 
 - `src/fixproof/agent` acknowledges each ACP envelope first, isolates state by sender and session for 20 minutes, and ignores control-only turns and duplicate message IDs for counting. The handler allows up to 13 seconds for verification and keeps time for transport. The public launch test measured both responses within 20 seconds.
 - `src/fixproof/telemetry` records only outcome metrics in ignored local JSONL. The [event counter](https://github.com/nerdconf/shipmas-starter/blob/main/fetch-agent/fetch_users_ping.py) is optional. Only the live handler with MS_TELEMETRY_ENABLED=true and both event credentials sends a project-scoped pseudonym. CLI runs and local tests are excluded.
 
-## Agentverse
+## Running a Mailbox worker
 
-**[Chat with FixProof on ASI:One](https://asi1.ai/ai/fixproof)** · [Agentverse profile](https://agentverse.ai/agents/details/agent1qwtcz8eydfvp08aelxfrz2ud3tk77j03wg9k0ml8hh8xefkx5lqk2dnd7gt/profile)
-
-- Handle `@fixproof`
-- Address `agent1qwtcz8eydfvp08aelxfrz2ud3tk77j03wg9k0ml8hh8xefkx5lqk2dnd7gt`
-- [Public profile text](AGENT_PROFILE.md) · [Launch checks](reports/launch.md) · [Cloud migration](云端部署.md)
-
-The profile can be read without an account. Sending a message requires ASI:One sign-in. Keep the production seed private, reuse it for deployment and run only one Mailbox consumer at a time.
+See the [Agentverse profile text](AGENT_PROFILE.md), [initial launch report](reports/launch.md), [Linux deployment notes](云端部署.md) and [service templates](deploy/). Keep credentials outside the repository. Use an independent identity for development and leave event counting off during tests. Run only one Mailbox consumer per identity.

@@ -1,6 +1,6 @@
 FROM python:3.11-slim
 ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
-    AGENT_INSPECTOR=false AGENT_MAILBOX=true MS_TELEMETRY_ENABLED=false
+    AGENT_INSPECTOR=true AGENT_MAILBOX=true MS_TELEMETRY_ENABLED=false
 WORKDIR /app
 COPY requirements-linux.txt ./
 RUN python -m pip install --no-cache-dir --only-binary=:all: -r requirements-linux.txt && uv --version
