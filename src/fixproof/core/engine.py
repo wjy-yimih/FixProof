@@ -1,5 +1,4 @@
 import asyncio
-import platform
 import time
 from collections import OrderedDict
 from copy import deepcopy
@@ -71,5 +70,5 @@ async def verify(q, *, seconds=15.0, solver_seconds=12.0):
         ev,
         checks,
         round((time.monotonic() - start) * 1000),
-        platform.system() + " " + platform.machine(),
+        q.platform,
     )

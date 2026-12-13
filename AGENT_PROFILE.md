@@ -9,12 +9,14 @@ Check whether a Python fix has reached a stable release and whether your depende
 - change urllib3<2
 - requests==2.34.0 urllib3<2 on Python 3.11
 
+Linux x86-64 is the default. Say "windows" for Windows x64, "macos" for Apple Silicon, or "linux" to switch back. You can change just the platform or constraint within a conversation.
+
 ## What you get
 
-A side-by-side report with links to GitHub ancestry and PyPI metadata, dependency pins when uv solves the request, and PowerShell commands to reproduce it. When a direct dependency cap conflicts, FixProof tries a separate run with a smaller change and reports whether it worked.
+A side-by-side report with links to GitHub ancestry and PyPI metadata, dependency pins when uv solves the request, and POSIX shell commands to reproduce it. When a direct dependency cap conflicts, FixProof tries a separate run with a smaller change and reports whether it worked.
 
 ## Limits and privacy
 
-Use public GitHub links or public PyPI requirement lines. Do not send secrets, private package names or files. Results describe dependency resolution on the reported host platform. Source builds, actual installs, runtime behavior and backports require additional testing. A timeout returns `VERSION_ONLY_NOT_SOLVED`.
+Use public GitHub links or public PyPI requirement lines. Do not send secrets, private package names or files. Results describe dependency resolution on the target platform. Source builds, actual installs, runtime behavior and backports require additional testing. A timeout returns `VERSION_ONLY_NOT_SOLVED`.
 
 FixProof keeps short-lived conversation parameters in memory. Local metrics omit raw messages and addresses. When event counting is enabled, a project-specific pseudonym is sent to Merry Shipmas for each new nonempty text message.

@@ -18,6 +18,8 @@ $py = '.\.venv\Scripts\python.exe'
 & $py scripts/acceptance.py
 ```
 
+The solver targets Linux x86-64 by default. Follow up with `windows` for Windows x64, `macos` for Apple Silicon or `linux` to reset. Reproduction commands use POSIX shell syntax and require uv on PATH.
+
 The core alone installs with `pip install -e .`. No LLM key is required. The live tests need network access to GitHub and PyPI, plus the uv executable installed by the project. The CLI emits diagnostic statuses for inconclusive checks. The acceptance runner exits nonzero if the expected live verdicts or time limits fail. See [the Markdown report](reports/acceptance.md), [machine-readable results](reports/acceptance.json), [direct uv output](reports/uv.txt) and [local ACP timings](reports/pytest.txt).
 
 ## Check a fix
@@ -30,7 +32,7 @@ The core alone installs with `pip install -e .`. No LLM key is required. The liv
 
 | Verdict | Meaning |
 | --- | --- |
-| SOLVED | uv found a set of pins for the target and explicit limits on the displayed host platform. |
+| SOLVED | uv found a set of pins for the target and explicit limits on the selected target platform. |
 | PYTHON_INCOMPATIBLE | The published Requires-Python excludes this interpreter. |
 | CONFLICT | Dependency constraints clash. A verified repair requires a separate successful solve. |
 | NOT_MERGED | The PR has no verified merge. |
@@ -43,7 +45,7 @@ The engine checks stable GitHub Releases by publication time, in a window of 50 
 
 - `src/fixproof/core` parses input, fetches independent evidence concurrently, solves each Python target, then renders Markdown and JSON. Public metadata may be reused for 120 seconds. Each follow-up reruns the solver when the interpreter and artifacts are eligible.
 - `src/fixproof/agent` acknowledges each ACP envelope first, isolates state by sender and session for 20 minutes, and ignores control-only turns and duplicate message IDs for counting. The handler reserves time for delivery after a 15-second check budget. External network delivery requires a live test.
-- `src/fixproof/telemetry` records only outcome metrics in ignored local JSONL. The [event counter](https://github.com/nerdconf/shipmas-starter/blob/main/fetch-agent/fetch_users_ping.py) is optional. Only the live handler with both event settings sends a project-scoped pseudonym. CLI runs and local tests are excluded.
+- `src/fixproof/telemetry` records only outcome metrics in ignored local JSONL. The [event counter](https://github.com/nerdconf/shipmas-starter/blob/main/fetch-agent/fetch_users_ping.py) is optional. Only the live handler with MS_TELEMETRY_ENABLED=true and both event credentials sends a project-scoped pseudonym. CLI runs and local tests are excluded.
 
 ## Agentverse
 

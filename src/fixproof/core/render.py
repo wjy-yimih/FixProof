@@ -42,7 +42,7 @@ def markdown(report, compact=False):
     elif q.repo:
         lines.append("Ancestry alone cannot exclude backports or reverts.")
     if any(r.command for r in rows):
-        lines += ["", "**Recheck · PowerShell**", "```powershell"]
+        lines += ["", "**Recheck · POSIX shell**", "```sh"]
         for r in rows:
             if r.command:
                 lines.append(r.command)

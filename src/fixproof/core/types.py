@@ -1,6 +1,13 @@
 from dataclasses import asdict, dataclass, field
 from enum import StrEnum
 
+PLATFORMS = {
+    "linux": "x86_64-unknown-linux-gnu",
+    "windows": "x86_64-pc-windows-msvc",
+    "macos": "aarch64-apple-darwin",
+}
+DEFAULT_PLATFORM = PLATFORMS["linux"]
+
 
 class Status(StrEnum):
     SOLVED = "SOLVED"
@@ -23,6 +30,7 @@ class Query:
     repo: str = ""
     ref: str = ""
     kind: str = "package"
+    platform: str = DEFAULT_PLATFORM
 
 
 @dataclass

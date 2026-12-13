@@ -22,7 +22,13 @@ def payload(project_id: str, key: str, sender: str):
     return dict(project_id=project_id, channel="fetch", hashed_person_id="u_" + digest[:24])
 
 
+def enabled():
+    return os.getenv("MS_TELEMETRY_ENABLED", "").strip().lower() == "true"
+
+
 async def post(sender):
+    if not enabled():
+        return False
     project = os.getenv("MS_PROJECT_ID", "").strip()
     key = os.getenv("MS_INGEST_KEY", "").strip()
     endpoint = (os.getenv("MS_USERS_ENDPOINT") or ENDPOINT).strip()
@@ -49,6 +55,9 @@ class Counter:
         self.skipped_or_failed = 0
 
     def track(self, sender):
+        if not enabled():
+            return
+
         async def send():
             if await post(sender):
                 self.delivered += 1
@@ -63,14 +72,19 @@ class Counter:
         task.add_done_callback(self.tasks.discard)
 
 
-def record(report, path=None):
+def record(report, path=None, *, ack_ms=None, reply_ms=None, delivered=None):
     """Allowlisted metrics only. No raw requirements, identifiers, URLs, response text or tokens."""
     dst = Path(path or os.getenv("FIXPROOF_LOG") or "runtime/trials.jsonl")
     q = report.query
     obj = dict(
         utc=datetime.now(UTC).isoformat(timespec="seconds"),
         mode=q.kind,
-        params=dict(python=q.pythons, limit_count=len(q.limits), target_pinned="==" in q.spec),
+        params=dict(
+            platform=q.platform,
+            python=q.pythons,
+            limit_count=len(q.limits),
+            target_pinned="==" in q.spec,
+        ),
         elapsed_ms=report.elapsed_ms,
         outcomes=[
             dict(
@@ -83,6 +97,8 @@ def record(report, path=None):
             for c in report.checks
         ],
     )
+    if reply_ms is not None:
+        obj["acp"] = dict(ack_ms=ack_ms, reply_ms=reply_ms, delivered=delivered)
     try:
         dst.parent.mkdir(parents=True, exist_ok=True)
         with dst.open("a", encoding="utf8") as out:

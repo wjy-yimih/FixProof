@@ -39,9 +39,12 @@ class Chat:
         start = time.monotonic()
         ack = ChatAcknowledgement(timestamp=now(), acknowledged_msg_id=msg.msg_id)
         # The ACK must precede state changes, telemetry, parsing and all network lookups.
+        ack_ms = None
         try:
             async with asyncio.timeout(2):
-                await ctx.send(sender, ack, timeout=2)
+                receipt = await ctx.send(sender, ack, timeout=2)
+                if receipt.status.value != "failed":
+                    ack_ms = round((time.monotonic() - start) * 1000)
         except TimeoutError:
             pass
         await asyncio.sleep(0)  # release the loop to deliver the ACK before any other work
@@ -61,6 +64,7 @@ class Chat:
             return
         if self.counter is not None:
             self.counter.track(sender)
+        report = None
         last = self.sessions.get(sid)
         old = last[1] if last and start - last[0] < 1200 else None
         try:
@@ -73,7 +77,6 @@ class Chat:
                 async with self.capacity:
                     report = await verify(q, seconds=15 - (time.monotonic() - start))
                 reply = markdown(report, compact=True)
-                await asyncio.to_thread(record, report, self.log_path)
         except ValueError:
             reply = "FixProof · " + HINT
         except Exception:
@@ -84,4 +87,14 @@ class Chat:
             timestamp=now(), msg_id=uuid4(), content=[TextContent(type="text", text=reply)]
         )
         async with asyncio.timeout(max(0.01, 19.5 - (time.monotonic() - start))):
-            await ctx.send(sender, result, timeout=3)
+            delivery = await ctx.send(sender, result, timeout=3)
+        if report is not None:
+            elapsed = round((time.monotonic() - start) * 1000)
+            await asyncio.to_thread(
+                record,
+                report,
+                self.log_path,
+                ack_ms=ack_ms,
+                reply_ms=elapsed,
+                delivered=getattr(delivery.status, "name", "") == "DELIVERED",
+            )

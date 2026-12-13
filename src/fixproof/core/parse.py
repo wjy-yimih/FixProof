@@ -5,7 +5,7 @@ import re
 from packaging.requirements import InvalidRequirement, Requirement
 from packaging.utils import canonicalize_name
 
-from .types import Query
+from .types import DEFAULT_PLATFORM, PLATFORMS, Query
 
 REPO = r"(?P<repo>[A-Za-z0-9_.-]{1,64}/[A-Za-z0-9_.-]{1,100})"
 GH = re.compile(
@@ -57,6 +57,17 @@ def parse(text: str, previous: Query | None = None) -> Query:
     text = re.sub(r"增加|加上|添加|改成|改为|更改|改用|限制|上限|换成", " change ", text)
     text = re.sub(r"仅用|依赖|约束|再试|请用|用|在|测试|版本|，|。|：|能否安装|吗|？", " ", text)
     text = text.replace("和", " and ")
+    # Match whole platform words only, outside GitHub references and dependency names.
+    platform_words = re.compile(r"(?<![\w./-])(?:linux|windows|macos)(?![\w/<>=!~-]|\.[\w])", re.I)
+    targets = {PLATFORMS[x.lower()] for x in platform_words.findall(text)}
+    if len(targets) > 1:
+        raise ValueError("Choose one platform per check.")
+    platform = next(iter(targets), previous.platform if previous else DEFAULT_PLATFORM)
+    if targets:
+        text = platform_words.sub(" ", text)
+        text = re.sub(
+            r"\b(?:switch|target|platform|os)\b|切换到|切换至|切换|平台", " ", text, flags=re.I
+        )
     py = []
 
     def collect(m):
@@ -150,4 +161,4 @@ def parse(text: str, previous: Query | None = None) -> Query:
             repo, ref, kind = "", "", "package"
     if len(parts) > 10:
         raise ValueError("At most 10 additional requirements.")
-    return Query(pkg, primary, py, tuple(dict.fromkeys(parts)), repo, ref, kind)
+    return Query(pkg, primary, py, tuple(dict.fromkeys(parts)), repo, ref, kind, platform)

@@ -3,6 +3,7 @@
 import asyncio
 import os
 import re
+import shlex
 import shutil
 import subprocess
 import sys
@@ -17,7 +18,7 @@ from packaging.specifiers import SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
-from .types import UNKNOWN, Check, Status
+from .types import DEFAULT_PLATFORM, PLATFORMS, UNKNOWN, Check, Status
 
 OPTIONS = [
     "pip",
@@ -34,9 +35,15 @@ OPTIONS = [
 ]
 
 
-def command(requirements, py):
-    payload = ", ".join("'" + s + "'" for s in requirements)
-    return "@(" + payload + ") | uv " + " ".join(OPTIONS + [py, "-"])
+def arguments(py, platform):
+    if platform not in PLATFORMS.values():
+        raise ValueError("Unsupported target platform")
+    return [*OPTIONS, py, "--python-platform", platform, "-"]
+
+
+def command(requirements, py, platform=DEFAULT_PLATFORM):
+    source = shlex.join(["printf", r"%s\n", *requirements])
+    return source + " | " + shlex.join(["uv", *arguments(py, platform)])
 
 
 @lru_cache(maxsize=1)
@@ -72,16 +79,14 @@ def environment():
     return env
 
 
-async def run_uv(reqs, py):
+async def run_uv(reqs, py, platform=DEFAULT_PLATFORM):
     tool = shutil.which("uv", path=str(Path(sys.executable).parent)) or shutil.which("uv")
     if not tool:
         raise OSError("uv missing")
     with tempfile.TemporaryDirectory(prefix="fp-") as folder:
         p = await asyncio.create_subprocess_exec(
             tool,
-            *OPTIONS,
-            py,
-            "-",
+            *arguments(py, platform),
             cwd=folder,
             stdin=asyncio.subprocess.PIPE,
             stdout=asyncio.subprocess.PIPE,
@@ -177,7 +182,7 @@ async def solve(q, ev, requires, py, remaining):
             status,
             reason,
             advice,
-            command=command(reqs, py),
+            command=command(reqs, py, q.platform),
             solve_ms=round((time.monotonic() - started) * 1000),
             **kw,
         )
@@ -196,7 +201,7 @@ async def solve(q, ev, requires, py, remaining):
         )
     try:
         async with asyncio.timeout(remaining):
-            pins, err = await run_uv(reqs, py)
+            pins, err = await run_uv(reqs, py, q.platform)
             if pins:
                 return row(
                     Status.SOLVED,
@@ -222,7 +227,7 @@ async def solve(q, ev, requires, py, remaining):
                     f"Review {limit}. No replacement has been verified.",
                 )
                 try:
-                    retry, _ = await run_uv(alt, py)
+                    retry, _ = await run_uv(alt, py, q.platform)
                     if (
                         not retry
                         and replacement != needs
@@ -230,7 +235,7 @@ async def solve(q, ev, requires, py, remaining):
                     ):
                         replacement = needs
                         alt[i + 1] = replacement
-                        retry, _ = await run_uv(alt, py)
+                        retry, _ = await run_uv(alt, py, q.platform)
                 except OSError:
                     return answer
                 if retry:
@@ -238,7 +243,7 @@ async def solve(q, ev, requires, py, remaining):
                         Status.CONFLICT,
                         answer.reason,
                         f"Replace {limit} with {replacement}. Recheck passed for this change only.",
-                        repair=command(alt, py),
+                        repair=command(alt, py, q.platform),
                         repair_verified=True,
                     )
                 return answer
