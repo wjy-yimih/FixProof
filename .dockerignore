@@ -1,0 +1,14 @@
+**
+!pyproject.toml
+!requirements-linux.txt
+!AGENT_PROFILE.md
+!src/
+!src/fixproof/
+!src/fixproof/*.py
+!src/fixproof/core/
+!src/fixproof/agent/
+!src/fixproof/telemetry/
+!src/fixproof/**/*.py
+**/.env*
+**/__pycache__/
+**/*.pyc

@@ -44,9 +44,15 @@ The engine checks stable GitHub Releases by publication time, in a window of 50 
 ## Components
 
 - `src/fixproof/core` parses input, fetches independent evidence concurrently, solves each Python target, then renders Markdown and JSON. Public metadata may be reused for 120 seconds. Each follow-up reruns the solver when the interpreter and artifacts are eligible.
-- `src/fixproof/agent` acknowledges each ACP envelope first, isolates state by sender and session for 20 minutes, and ignores control-only turns and duplicate message IDs for counting. The handler reserves time for delivery after a 15-second check budget. External network delivery requires a live test.
+- `src/fixproof/agent` acknowledges each ACP envelope first, isolates state by sender and session for 20 minutes, and ignores control-only turns and duplicate message IDs for counting. The handler allows up to 13 seconds for verification and keeps time for transport. The public launch test measured both responses within 20 seconds.
 - `src/fixproof/telemetry` records only outcome metrics in ignored local JSONL. The [event counter](https://github.com/nerdconf/shipmas-starter/blob/main/fetch-agent/fetch_users_ping.py) is optional. Only the live handler with MS_TELEMETRY_ENABLED=true and both event credentials sends a project-scoped pseudonym. CLI runs and local tests are excluded.
 
 ## Agentverse
 
-The agent name is **FixProof**. Public address, Agentverse profile and ASI:One link are pending a verified connection. Follow the [registration checklist](上线清单.md) after deciding to go live. The [profile text](AGENT_PROFILE.md) is ready to paste. Back up the production seed privately and reuse it on redeployment. No credentials belong in the repository.
+**[Chat with FixProof on ASI:One](https://asi1.ai/ai/fixproof)** · [Agentverse profile](https://agentverse.ai/agents/details/agent1qwtcz8eydfvp08aelxfrz2ud3tk77j03wg9k0ml8hh8xefkx5lqk2dnd7gt/profile)
+
+- Handle `@fixproof`
+- Address `agent1qwtcz8eydfvp08aelxfrz2ud3tk77j03wg9k0ml8hh8xefkx5lqk2dnd7gt`
+- [Public profile text](AGENT_PROFILE.md) · [Launch checks](reports/launch.md) · [Cloud migration](云端部署.md)
+
+The profile can be read without an account. Sending a message requires ASI:One sign-in. Keep the production seed private, reuse it for deployment and run only one Mailbox consumer at a time.
