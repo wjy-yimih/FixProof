@@ -49,19 +49,27 @@ class Chat:
     async def handle(self, ctx, sender, msg):
         start = time.monotonic()
         ack = ChatAcknowledgement(timestamp=now(), acknowledged_msg_id=msg.msg_id)
+
         # The ACK must precede state changes, telemetry, parsing and all network lookups.
-        ack_ms = None
-        try:
-            async with asyncio.timeout(2):
-                receipt = await ctx.send(sender, ack, timeout=2)
-                if receipt.status.value != "failed":
-                    ack_ms = round((time.monotonic() - start) * 1000)
-        except TimeoutError:
-            pass
-        await asyncio.sleep(0)  # release the loop to deliver the ACK before any other work
+        async def acknowledge():
+            sent_ms = round((time.monotonic() - start) * 1000)
+            try:
+                async with asyncio.timeout(5):
+                    receipt = await ctx.send(sender, ack, timeout=4)
+                    if receipt.status.value != "failed":
+                        return sent_ms, round((time.monotonic() - start) * 1000)
+            except (TimeoutError, OSError):
+                pass
+            return sent_ms, None
+
+        # Start the outbound ACK before parsing. Let the resolver run while
+        # the transport confirms delivery, then await the ACK before replying.
+        pending_ack = asyncio.create_task(acknowledge())
+        await asyncio.sleep(0)
         sid = hmac.digest(self.salt, f"{sender}:{ctx.session}".encode(), "sha256")
         key = (sid, msg.msg_id)
         if key in self.seen:
+            await pending_ack
             return
         self.seen[key] = True
         if len(self.seen) > 2048:
@@ -73,6 +81,7 @@ class Chat:
         ).strip()
         text = strip_recipient(text, ctx.agent.address, os.getenv("AGENT_HANDLE") or "fixproof")
         if not text:
+            await pending_ack
             return
         if self.counter is not None:
             self.counter.track(sender)
@@ -85,9 +94,9 @@ class Chat:
             self.sessions.move_to_end(sid)
             if len(self.sessions) > 256:
                 self.sessions.popitem(last=False)
-            async with asyncio.timeout(max(0.01, 15.6 - (time.monotonic() - start))):
+            async with asyncio.timeout(max(0.01, 13.6 - (time.monotonic() - start))):
                 async with self.capacity:
-                    report = await verify(q, seconds=15 - (time.monotonic() - start))
+                    report = await verify(q, seconds=13 - (time.monotonic() - start))
                 reply = markdown(report, compact=True)
         except ValueError:
             reply = "FixProof · " + HINT
@@ -95,11 +104,12 @@ class Chat:
             reply = "FixProof · VERSION_ONLY_NOT_SOLVED · Verification unavailable. Retry shortly."
         if any(isinstance(it, EndSessionContent) for it in msg.content):
             self.sessions.pop(sid, None)
+        ack_start_ms, ack_ms = await pending_ack
         result = ChatMessage(
             timestamp=now(), msg_id=uuid4(), content=[TextContent(type="text", text=reply)]
         )
         async with asyncio.timeout(max(0.01, 19.5 - (time.monotonic() - start))):
-            delivery = await ctx.send(sender, result, timeout=3)
+            delivery = await ctx.send(sender, result, timeout=4)
         if report is not None:
             elapsed = round((time.monotonic() - start) * 1000)
             await asyncio.to_thread(
@@ -107,6 +117,7 @@ class Chat:
                 report,
                 self.log_path,
                 ack_ms=ack_ms,
+                ack_start_ms=ack_start_ms,
                 reply_ms=elapsed,
                 delivered=getattr(delivery.status, "name", "") == "DELIVERED",
             )

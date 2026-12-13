@@ -72,7 +72,7 @@ class Counter:
         task.add_done_callback(self.tasks.discard)
 
 
-def record(report, path=None, *, ack_ms=None, reply_ms=None, delivered=None):
+def record(report, path=None, *, ack_start_ms=None, ack_ms=None, reply_ms=None, delivered=None):
     """Allowlisted metrics only. No raw requirements, identifiers, URLs, response text or tokens."""
     dst = Path(path or os.getenv("FIXPROOF_LOG") or "runtime/trials.jsonl")
     q = report.query
@@ -98,7 +98,9 @@ def record(report, path=None, *, ack_ms=None, reply_ms=None, delivered=None):
         ],
     )
     if reply_ms is not None:
-        obj["acp"] = dict(ack_ms=ack_ms, reply_ms=reply_ms, delivered=delivered)
+        obj["acp"] = dict(
+            ack_start_ms=ack_start_ms, ack_ms=ack_ms, reply_ms=reply_ms, delivered=delivered
+        )
     try:
         dst.parent.mkdir(parents=True, exist_ok=True)
         with dst.open("a", encoding="utf8") as out:

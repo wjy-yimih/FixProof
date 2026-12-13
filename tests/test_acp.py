@@ -91,6 +91,7 @@ async def test_acp_local(tmp_path):
                 await asyncio.sleep(0.01)
             raw = log.read_text()
             assert all(json.loads(line)["acp"]["ack_ms"] < 1000 for line in raw.splitlines())
+            assert all(json.loads(line)["acp"]["ack_start_ms"] < 100 for line in raw.splitlines())
             assert len(raw.splitlines()) == 3
             for item in [server.address, sender.address, "requests", "urllib3", str(session)]:
                 assert item not in raw
