@@ -19,9 +19,11 @@ from uagents_core.contrib.protocols.chat import (
 )
 
 from ..core.engine import verify
-from ..core.parse import HINT, parse
+from ..core.parse import parse
 from ..core.render import markdown
 from ..telemetry.counter import record
+from ..telemetry.metrics import classify, local_id, record_turn
+from .guidance import FOLLOW_UP, WELCOME, guide, is_welcome
 
 
 def now():
@@ -80,44 +82,74 @@ class Chat:
             item.text.strip() for item in msg.content if isinstance(item, TextContent)
         ).strip()
         text = strip_recipient(text, ctx.agent.address, os.getenv("AGENT_HANDLE") or "fixproof")
-        if not text:
+        # Control-only envelopes still get an ACK, never a welcome or a ping.
+        if not any(isinstance(it, TextContent) for it in msg.content):
             await pending_ack
             return
-        if self.counter is not None:
+        identity = None
+        if self.counter is not None and text:
             self.counter.track(sender)
+            identity = local_id(sender)
         report = None
         last = self.sessions.get(sid)
         old = last[1] if last and start - last[0] < 1200 else None
-        try:
-            q = parse(text, old)
-            self.sessions[sid] = (start, q)
-            self.sessions.move_to_end(sid)
-            if len(self.sessions) > 256:
-                self.sessions.popitem(last=False)
-            async with asyncio.timeout(max(0.01, 13.6 - (time.monotonic() - start))):
-                async with self.capacity:
-                    report = await verify(q, seconds=13 - (time.monotonic() - start))
-                reply = markdown(report, compact=True)
-        except ValueError:
-            reply = "FixProof · " + HINT
-        except Exception:
-            reply = "FixProof · VERSION_ONLY_NOT_SOLVED · Verification unavailable. Retry shortly."
+        mode = "welcome"
+        issues = set()
+        reply = WELCOME
+        if not is_welcome(text, old):
+            try:
+                q = parse(text, old)
+            except ValueError:
+                mode = "unparsed"
+                issue, reply = guide(text)
+                issues.add(issue)
+            else:
+                mode = (
+                    "constraint_followup" if q.limit_followup else ("pr" if q.repo else "package")
+                )
+                self.sessions[sid] = (start, q)
+                self.sessions.move_to_end(sid)
+                if len(self.sessions) > 256:
+                    self.sessions.popitem(last=False)
+                try:
+                    async with asyncio.timeout(max(0.01, 13.6 - (time.monotonic() - start))):
+                        async with self.capacity:
+                            report = await verify(q, seconds=13 - (time.monotonic() - start))
+                        reply = markdown(report, compact=True) + FOLLOW_UP
+                except Exception as exc:
+                    issues.add("timeout" if isinstance(exc, TimeoutError) else "internal")
+                    reply = "FixProof · VERSION_ONLY_NOT_SOLVED · Verification unavailable. Retry shortly."
         if any(isinstance(it, EndSessionContent) for it in msg.content):
             self.sessions.pop(sid, None)
         ack_start_ms, ack_ms = await pending_ack
+        if ack_ms is None:
+            issues.add("ack_failed")
         result = ChatMessage(
             timestamp=now(), msg_id=uuid4(), content=[TextContent(type="text", text=reply)]
         )
-        async with asyncio.timeout(max(0.01, 19.5 - (time.monotonic() - start))):
-            delivery = await ctx.send(sender, result, timeout=4)
-        if report is not None:
+        delivered = False
+        try:
+            async with asyncio.timeout(max(0.01, 19.5 - (time.monotonic() - start))):
+                delivery = await ctx.send(sender, result, timeout=4)
+                delivered = getattr(delivery.status, "name", "") == "DELIVERED"
+        except (TimeoutError, OSError):
+            pass
+        finally:
             elapsed = round((time.monotonic() - start) * 1000)
-            await asyncio.to_thread(
-                record,
-                report,
-                self.log_path,
-                ack_ms=ack_ms,
-                ack_start_ms=ack_start_ms,
-                reply_ms=elapsed,
-                delivered=getattr(delivery.status, "name", "") == "DELIVERED",
-            )
+            if not delivered:
+                issues.add("delivery_failed")
+            if identity:
+                verdicts, reasons = classify(report)
+                await asyncio.to_thread(
+                    record_turn, identity, mode, elapsed, verdicts, issues | reasons
+                )
+            if report is not None:
+                await asyncio.to_thread(
+                    record,
+                    report,
+                    self.log_path,
+                    ack_ms=ack_ms,
+                    ack_start_ms=ack_start_ms,
+                    reply_ms=elapsed,
+                    delivered=delivered,
+                )

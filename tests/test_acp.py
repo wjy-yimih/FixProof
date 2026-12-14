@@ -68,6 +68,18 @@ async def test_acp_local(tmp_path):
             assert (await receive(ChatAcknowledgement)).acknowledged_msg_id == mid
             assert not log.exists() and sender._message_queue.empty()
             for question, goal in [
+                ("hi", "Welcome to FixProof"),
+                ("@fixproof", "Welcome to FixProof"),
+                ("你好！", "Welcome to FixProof"),
+                ("https://github.com/psf/requests", "requests Python 3.11"),
+                ("psf/requests#7328", "psf/requests#7328 Python 3.11"),
+            ]:
+                mid = uuid4()
+                await send(TextContent(type="text", text=question), mid)
+                assert (await receive(ChatAcknowledgement)).acknowledged_msg_id == mid
+                assert goal in (await receive(ChatMessage)).content[0].text
+            assert not log.exists()
+            for question, goal in [
                 (f"@{server.address} requests==2.34.0 Python 3.11", "**SOLVED**"),
                 (f"@{server.address} add constraint urllib3<1.20", "**CONFLICT**"),
                 ("change Python 3.9", "**PYTHON_INCOMPATIBLE**"),
@@ -78,6 +90,7 @@ async def test_acp_local(tmp_path):
                 assert (await receive(ChatAcknowledgement)).acknowledged_msg_id == mid
                 ack = time.perf_counter() - started
                 answer = (await receive(ChatMessage)).content[0].text
+                assert "share feedback" in answer and "check on Python 3.12" in answer
                 dt = time.perf_counter() - started
                 print(f"ACP {goal} ACK={ack * 1000:.1f}ms total={dt:.3f}s")
                 assert ack < 1 and dt < 20 and goal in answer, answer

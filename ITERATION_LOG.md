@@ -7,7 +7,8 @@
 | `v0.1.0-launch` | A merged fix can still fail on a judge's Python version. | Trace the first matching release, check PyPI metadata and resolve for explicit Linux, Windows or macOS targets. Include POSIX rechecks and keep counting opt-in. | [Four live CLI cases](reports/acceptance.md) · [Launch tests](reports/pytest-launch.txt) |
 | `v0.1.1-launch` | ASI:One can prefix a request with the agent handle. | Accept FixProof's own routing prefix and reject other mentions. | [ACP regression tests](reports/pytest-launch-acp.txt) |
 | `v0.1.2-launch` → `v0.1.2` | Waiting for ACK delivery delayed verification. | Start the ACK immediately and resolve while it travels. Measure send and confirmation separately. Publish the direct links and a single-worker deployment recipe. | [ACK tests](reports/pytest-launch-ack.txt) · [First public run](reports/launch.md) |
-| Day 2 deployment | A sleeping laptop interrupts live chats. | Move the same identity to a Linux service, add restart and rotation policies, and provide a read-only status command. | [Service files](deploy/) and the public retest below |
+| `v0.1.3` | A sleeping laptop interrupts live chats. | Move the same identity to a Linux service, add restart and rotation policies, and provide a read-only status command. | [Service files](deploy/) and the public retest below |
+| `v0.1.4` | First-time visitors may send only a greeting or a repository link. | Offer three examples, suggest a parseable edit, and invite a follow-up. Count anonymous senders, outcomes, response times and parse misses separately. | [Input and privacy checks](tests/test_guidance.py) · [Local ACP tests](tests/test_acp.py) |
 
 ## Public retest · 2026-12-13
 

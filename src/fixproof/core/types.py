@@ -31,6 +31,7 @@ class Query:
     ref: str = ""
     kind: str = "package"
     platform: str = DEFAULT_PLATFORM
+    limit_followup: bool = False
 
 
 @dataclass

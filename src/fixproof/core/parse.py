@@ -115,14 +115,16 @@ def parse(text: str, previous: Query | None = None) -> Query:
                 bare.append(requirement(line))
             elif not (previous and re.search("增加|限制|改|去掉|删除", rest)):
                 raise ValueError(HINT)
+    limit_followup = False
     if not m:
         incremental = (
             previous
             and not bare
             and (
                 not parts
-                or re.search(
-                    r"(?i)\b(add|with|constraint|limit|change|set|instead|now)\b|增加|限制|改", rest
+                or re.match(
+                    r"(?i)^\s*(?:\b(?:add|with|constraint|limit|change|set|instead|now)\b|增加|限制|改)",
+                    rest,
                 )
                 or all(canonicalize_name(Requirement(p).name) != previous.package for p in parts)
                 and (
@@ -142,6 +144,7 @@ def parse(text: str, previous: Query | None = None) -> Query:
                 previous.kind,
                 previous.ref,
             )
+            limit_followup = bool(parts or re.search(r"(?i)\b(clear|remove)\b|去掉|删除", rest))
             changed = {canonicalize_name(Requirement(s).name) for s in parts}
             if not re.search(r"(?i)\b(clear|remove)\b|去掉|删除", rest):
                 parts = [
@@ -161,4 +164,6 @@ def parse(text: str, previous: Query | None = None) -> Query:
             repo, ref, kind = "", "", "package"
     if len(parts) > 10:
         raise ValueError("At most 10 additional requirements.")
-    return Query(pkg, primary, py, tuple(dict.fromkeys(parts)), repo, ref, kind, platform)
+    return Query(
+        pkg, primary, py, tuple(dict.fromkeys(parts)), repo, ref, kind, platform, limit_followup
+    )

@@ -10,7 +10,7 @@ Agent address `agent1qwtcz8eydfvp08aelxfrz2ud3tk77j03wg9k0ml8hh8xefkx5lqk2dnd7gt
 
 ## Try it in one message
 
-Sign in to ASI:One and paste this line.
+Sign in to ASI:One and send `help` for three copyable examples, or paste this line.
 
 ```text
 Can the judges install the fix in psf/requests#7328 on Python 3.9? Check Python 3.11 too.
@@ -83,6 +83,14 @@ The engine checks stable GitHub Releases by publication time, in a window of 50 
 - `src/fixproof/core` parses input, fetches independent evidence concurrently, solves each Python target, then renders Markdown and JSON. Public metadata may be reused for 120 seconds. Each follow-up reruns the solver when the interpreter and artifacts are eligible.
 - `src/fixproof/agent` acknowledges each ACP envelope first, isolates state by sender and session for 20 minutes, and ignores control-only turns and duplicate message IDs for counting. The handler allows up to 13 seconds for verification and keeps time for transport. The public launch test measured both responses within 20 seconds.
 - `src/fixproof/telemetry` records only outcome metrics in ignored local JSONL. The [event counter](https://github.com/nerdconf/shipmas-starter/blob/main/fetch-agent/fetch_users_ping.py) is optional. Only the live handler with MS_TELEMETRY_ENABLED=true and both event credentials sends a project-scoped pseudonym. CLI runs and local tests are excluded.
+
+## Inspect usage on a Linux worker
+
+Run `fixproof-metrics` on the host for cumulative estimates from v0.1.4 onward. The read-only summary counts unique sending addresses locally. It cannot identify outside users, verify a human or confirm official event credit. It includes greetings and unparsed text. Empty text and protocol-only envelopes do not count.
+
+Each turn contributes one worker latency, measured from receipt through the reply transport attempt. PR includes commits. A change to prior dependency limits goes under constraint follow-up. A single turn can show multiple outcomes across Python versions. A detected conflict is a verification result. Issues include input mistakes, missing evidence and transport failures.
+
+With live counting enabled, the worker keeps a separate set of keyed sender digests and aggregate histograms in its private state directory. It never stores a prompt, address or user-to-query mapping in the metrics database. Rotating JSONL logs does not erase these totals. Replacing the event credentials changes the deduplication key. CLI runs and tests do not contribute to production metrics.
 
 ## Running a Mailbox worker
 

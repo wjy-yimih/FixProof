@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fixproof"
-version = "0.1.0"
+version = "0.1.4"
 description = "Verify Python fixes against GitHub, PyPI and a real dependency solver"
 requires-python = ">=3.11"
 dependencies = ["httpx>=0.27,<1", "packaging>=24", "uv>=0.8,<0.14", "python-dotenv>=1,<2"]

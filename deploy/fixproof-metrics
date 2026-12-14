@@ -1,0 +1,4 @@
+#!/opt/fixproof/venv/bin/python -I
+from fixproof.telemetry.metrics import main
+
+main()
