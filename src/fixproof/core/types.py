@@ -43,6 +43,7 @@ class Evidence:
     urls: dict[str, str] = field(default_factory=dict)
     notes: list[str] = field(default_factory=list)
     source_only: bool = False
+    yanked: bool = False
 
 
 @dataclass

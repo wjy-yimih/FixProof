@@ -83,6 +83,7 @@ async def test_acp_local(tmp_path):
                 (f"@{server.address} requests==2.34.0 Python 3.11", "**SOLVED**"),
                 (f"@{server.address} add constraint urllib3<1.20", "**CONFLICT**"),
                 ("change Python 3.9", "**PYTHON_INCOMPATIBLE**"),
+                ("requests==2.32.0 Python 3.11 and 3.12", "**YANKED**"),
             ]:
                 mid = uuid4()
                 started = time.perf_counter()
@@ -90,7 +91,13 @@ async def test_acp_local(tmp_path):
                 assert (await receive(ChatAcknowledgement)).acknowledged_msg_id == mid
                 ack = time.perf_counter() - started
                 answer = (await receive(ChatMessage)).content[0].text
-                assert "share feedback" in answer and "check on Python 3.12" in answer
+                assert "share feedback" in answer
+                if goal == "**YANKED**":
+                    assert "requests==2.32.0" in answer and answer.count("**SOLVED**") == 2
+                    assert "add constraint urllib3<2" not in answer
+                    assert "requests Python 3.11 and 3.12" in answer
+                else:
+                    assert "check on Python 3.12" in answer
                 dt = time.perf_counter() - started
                 print(f"ACP {goal} ACK={ack * 1000:.1f}ms total={dt:.3f}s")
                 assert ack < 1 and dt < 20 and goal in answer, answer
@@ -99,13 +106,13 @@ async def test_acp_local(tmp_path):
             assert (await receive(ChatAcknowledgement)).acknowledged_msg_id == mid
             assert sender._message_queue.empty()
             for _ in range(100):
-                if log.exists() and len(log.read_text().splitlines()) == 3:
+                if log.exists() and len(log.read_text().splitlines()) == 4:
                     break
                 await asyncio.sleep(0.01)
             raw = log.read_text()
             assert all(json.loads(line)["acp"]["ack_ms"] < 1000 for line in raw.splitlines())
             assert all(json.loads(line)["acp"]["ack_start_ms"] < 100 for line in raw.splitlines())
-            assert len(raw.splitlines()) == 3
+            assert len(raw.splitlines()) == 4
             for item in [server.address, sender.address, "requests", "urllib3", str(session)]:
                 assert item not in raw
             assert json.loads(raw.splitlines()[0])["outcomes"][0]["passed"]

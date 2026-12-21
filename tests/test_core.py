@@ -59,3 +59,13 @@ def test_chinese_and_multiversion():
     assert parse("增加限制 urllib3<2", q).limits == ("urllib3<2",)
     assert parse("改为 Python 3.10", q).pythons == ("3.10",)
     assert parse("requests==2.34.0, urllib3<2 Python 3.11").limits == ("urllib3<2",)
+
+
+def test_opt_in_to_yanked_is_strict():
+    from packaging.specifiers import SpecifierSet
+
+    from fixproof.core.evidence import exact_pin
+
+    assert exact_pin(SpecifierSet("==2.32.0")) == "2.32.0"
+    for raw in ("", "==2.32.*", ">=2.32.0", "==2.32.0rc1", "==2.32.0,<3", "!=2.31.0"):
+        assert exact_pin(SpecifierSet(raw)) is None

@@ -10,7 +10,7 @@ Agent address `agent1qwtcz8eydfvp08aelxfrz2ud3tk77j03wg9k0ml8hh8xefkx5lqk2dnd7gt
 
 ## Try it in one message
 
-Sign in to ASI:One and send `help` for three copyable examples, or paste this line.
+In the Merry Shipmas tester, choose **New tab** if the embedded app looks blank. Open [FixProof](https://asi1.ai/ai/fixproof), sign in to ASI:One and send `help` for three copyable examples, or paste this line.
 
 ```text
 Can the judges install the fix in psf/requests#7328 on Python 3.9? Check Python 3.11 too.
@@ -22,6 +22,10 @@ These standalone requests also work without a GitHub link.
 
 - **Debug a pin** · `Check requests==2.34.0 with urllib3<1.20 on Python 3.11`
 - **Check an upgrade** · `Upgrade httpx==0.28.1 anyio<5 on Python 3.11 and 3.12`
+
+## Check a withdrawn release
+
+Try `requests==2.32.0 Python 3.11 and 3.12`. FixProof shows the exact pin, a **YANKED** warning and the [PyPI release notice](https://pypi.org/project/requests/2.32.0/). Each column reports what uv actually resolved. A successful solve is no assurance of safety. Use `requests Python 3.11 and 3.12` to compare the newest stable release that has a non-yanked distribution. Version ranges and automatic upgrades skip fully yanked releases.
 
 ## Run locally
 

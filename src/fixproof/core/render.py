@@ -3,6 +3,12 @@ def markdown(report, compact=False):
     target = q.package + ("==" + e.version if e.version else " (version unverified)")
     rows = report.checks
     lines = [f"### FixProof · {target}", ""]
+    if e.yanked:
+        lines += [
+            "**YANKED** · PyPI maintainers withdrew this release. "
+            "A successful solve does not make it safe to use. See the release notice.",
+            "",
+        ]
     if e.sha:
         lines.append(f"Commit `{e.sha[:12]}` · Release `{e.tag or 'not established'}`  ")
     if e.requires_python:

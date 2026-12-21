@@ -181,7 +181,9 @@ async def solve(q, ev, requires, py, remaining):
             py,
             status,
             reason,
-            advice,
+            "Use a non-yanked release for new deployments."
+            if ev.yanked and status == Status.SOLVED
+            else advice,
             command=command(reqs, py, q.platform),
             solve_ms=round((time.monotonic() - started) * 1000),
             **kw,

@@ -23,7 +23,7 @@ from ..core.parse import parse
 from ..core.render import markdown
 from ..telemetry.counter import record
 from ..telemetry.metrics import classify, local_id, record_turn
-from .guidance import FOLLOW_UP, WELCOME, guide, is_welcome
+from .guidance import WELCOME, follow_up, guide, is_welcome
 
 
 def now():
@@ -115,7 +115,7 @@ class Chat:
                     async with asyncio.timeout(max(0.01, 13.6 - (time.monotonic() - start))):
                         async with self.capacity:
                             report = await verify(q, seconds=13 - (time.monotonic() - start))
-                        reply = markdown(report, compact=True) + FOLLOW_UP
+                        reply = markdown(report, compact=True) + follow_up(report)
                 except Exception as exc:
                     issues.add("timeout" if isinstance(exc, TimeoutError) else "internal")
                     reply = "FixProof · VERSION_ONLY_NOT_SOLVED · Verification unavailable. Retry shortly."

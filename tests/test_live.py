@@ -2,6 +2,7 @@
 
 import pytest
 
+from fixproof.agent.guidance import follow_up
 from fixproof.core.engine import verify
 from fixproof.core.parse import parse
 from fixproof.core.render import markdown
@@ -55,3 +56,20 @@ async def test_commit():
         )
     )
     assert r.evidence.tag == "v2.34.0" and r.checks[0].status == Status.SOLVED, r
+
+
+async def test_withdrawn_pin_explicit_only():
+    r = await verify(parse("requests==2.32.0 Python 3.11 and 3.12"))
+    assert r.evidence.version == "2.32.0" and r.evidence.yanked, r
+    assert r.evidence.urls["Release notice"] == "https://pypi.org/project/requests/2.32.0/"
+    assert [c.status for c in r.checks] == [Status.SOLVED, Status.SOLVED], r
+    for c in r.checks:
+        assert c.pins["requests"] == "2.32.0" and "Keep these constraints" not in c.advice
+    for compact in (True, False):
+        answer = markdown(r, compact=compact) + follow_up(r)
+        assert "**YANKED**" in answer and "version unverified" not in answer
+        assert "add constraint urllib3<2" not in answer
+        assert "requests Python 3.11 and 3.12" in answer
+    ranged = await verify(parse("requests>=2.31.0,<=2.32.0 Python 3.11"))
+    assert ranged.evidence.version == "2.31.0" and not ranged.evidence.yanked, ranged
+    assert ranged.checks[0].pins["requests"] == "2.31.0"

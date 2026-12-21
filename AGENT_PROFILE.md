@@ -4,6 +4,8 @@ Check whether a Python fix has reached a stable release and whether your depende
 
 ## Try it in chat
 
+If the event preview looks blank, choose **New tab** and sign in to ASI:One. Try one message at a time.
+
 - Can the judges install the fix in psf/requests#7328 on Python 3.9? Check Python 3.11 too.
 - add constraint urllib3<1.20
 - change urllib3<2
@@ -14,6 +16,8 @@ Linux x86-64 is the default. Say "windows" for Windows x64, "macos" for Apple Si
 ## What you get
 
 A side-by-side report with links to GitHub ancestry and PyPI metadata, dependency pins when uv solves the request, and POSIX shell commands to reproduce it. When a direct dependency cap conflicts, FixProof tries a separate run with a smaller change and reports whether it worked.
+
+For an explicit pin such as `requests==2.32.0 Python 3.11 and 3.12`, a YANKED warning links to the withdrawal notice even if uv can resolve the pin. Range checks skip withdrawn versions.
 
 ## Limits and privacy
 

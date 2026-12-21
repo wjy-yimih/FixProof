@@ -29,10 +29,22 @@ def stable(v):
     return v is not None and not v.is_prerelease and not v.is_devrelease and not v.local
 
 
-def published(files):
+def published(files, *, include_yanked=False):
     return [
-        f for f in files if not f.get("yanked") and f.get("packagetype") in ("bdist_wheel", "sdist")
+        f
+        for f in files
+        if (include_yanked or not f.get("yanked"))
+        and f.get("packagetype") in ("bdist_wheel", "sdist")
     ]
+
+
+def exact_pin(spec):
+    """Only an explicit stable == pin may opt into resolving a withdrawn release."""
+    if len(spec) == 1:
+        clause = next(iter(spec))
+        if clause.operator == "==" and "*" not in clause.version and stable(ver(clause.version)):
+            return clause.version
+    return None
 
 
 async def get(client, url):
@@ -146,8 +158,24 @@ async def parallel(*calls):
 async def lookup(client: httpx.AsyncClient, q: Query, ev: Evidence):
     index = f"https://pypi.org/pypi/{q.package}"
     ev.urls["PyPI"] = index + "/json"
-    prefetched = None
-    if q.repo:
+    pin = None if q.repo else exact_pin(Requirement(q.spec).specifier)
+    if pin:
+        # The version endpoint is smaller and preserves explicitly pinned yanked releases.
+        ev.urls["PyPI"] = f"{index}/{pin}/json"
+        try:
+            exact = await get(client, ev.urls["PyPI"])
+        except Stop as exc:
+            if not str(exc).startswith("PyPI HTTP 404."):
+                raise
+            # PEP 440 equivalent spellings (e.g. 1.0 and 1.0.0) can have different URLs.
+            meta = await get(client, index + "/json")
+            canonical = next((s for s in meta["releases"] if ver(s) == Version(pin)), None)
+            if not canonical:
+                raise Stop(f"PyPI lists no release matching {q.package}=={pin}. Check the pin.")
+            ev.urls["PyPI"] = f"{index}/{canonical}/json"
+            exact = await get(client, ev.urls["PyPI"])
+        name = pin
+    elif q.repo:
         (version, prefetched), meta = await parallel(
             matching_release(client, q, ev), get(client, index + "/json")
         )
@@ -160,6 +188,18 @@ async def lookup(client: httpx.AsyncClient, q: Query, ev: Evidence):
 
         if not any(same_repo(u) for u in urls):
             raise Stop("PyPI project URLs do not verify the repository. Check the mapping.")
+        name = next((s for s in meta["releases"] if ver(s) == Version(version)), None)
+        if name is None:
+            ev.version = version
+            raise Stop(
+                "Matching GitHub tag is not published under this version on PyPI.",
+                Status.UNRELEASED,
+            )
+        ev.urls["Tag"] = f"https://github.com/{q.repo}/releases/tag/{quote(ev.tag, safe='')}"
+        ev.urls["PyPI"] = f"{index}/{name}/json"
+        exact = prefetched or (
+            meta if meta["info"]["version"] == name else await get(client, ev.urls["PyPI"])
+        )
     else:
         meta = await get(client, index + "/json")
         spec = Requirement(q.spec).specifier
@@ -170,31 +210,27 @@ async def lookup(client: httpx.AsyncClient, q: Query, ev: Evidence):
         ]
         if not candidates:
             raise Stop("No non-yanked stable PyPI target satisfies this requirement.")
-        version = max(candidates)[1]
+        name = max(candidates)[1]
         ev.notes.append(
             "Target = newest non-yanked stable version within the requested range. No automatic downgrade."
         )
-    available = meta["releases"]
-    name = next((s for s in available if ver(s) == Version(version)), None)
-    ev.version = name or version
-    if name is None:
-        raise Stop(
-            "Matching GitHub tag is not published under this version on PyPI.", Status.UNRELEASED
-        )
-    ev.urls["PyPI"] = f"{index}/{name}/json"
-    if q.repo:
-        ev.urls["Tag"] = f"https://github.com/{q.repo}/releases/tag/{quote(ev.tag, safe='')}"
-    exact = prefetched or (
-        meta if meta["info"]["version"] == name else await get(client, ev.urls["PyPI"])
-    )
+        ev.urls["PyPI"] = f"{index}/{name}/json"
+        exact = meta if meta["info"]["version"] == name else await get(client, ev.urls["PyPI"])
     if canonicalize_name(exact["info"]["name"]) != q.package or ver(
         exact["info"]["version"]
     ) != Version(name):
         raise Stop("PyPI identity mismatch.")
+    ev.version = exact["info"]["version"]
     ev.requires_python = exact["info"].get("requires_python") or ""
     files = published(exact["urls"])
     if not files:
-        raise Stop("Release withdrawn or missing distributions.")
+        files = published(exact["urls"], include_yanked=True)
+        if not files:
+            raise Stop("No wheel or source archive is available for this release.")
+        ev.yanked = True
+        ev.urls["Release notice"] = f"https://pypi.org/project/{q.package}/{ev.version}/"
+        if not pin:
+            raise Stop("PyPI yanked this release. No exact user pin, so resolution was skipped.")
     ev.source_only = all(f["packagetype"] == "sdist" for f in files)
     if q.repo:
         ev.notes.append(

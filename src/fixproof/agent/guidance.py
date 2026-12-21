@@ -21,6 +21,19 @@ FOLLOW_UP = (
     "\nTry `add constraint urllib3<2`, `check on Python 3.12` or `switch to macos`, "
     "or [share feedback](https://github.com/wjy-yimih/FixProof/issues/new).\n"
 )
+
+
+def follow_up(report):
+    if report.evidence.yanked:
+        q = report.query
+        check = " ".join([q.package, *q.limits, "Python", " and ".join(q.pythons)])
+        return (
+            f"\nCompare a non-yanked release with `{check}`, "
+            "or [share feedback](https://github.com/wjy-yimih/FixProof/issues/new).\n"
+        )
+    return FOLLOW_UP
+
+
 HELLO = re.compile(
     r"(?:(?:hi|hello|hey|help|start|howdy|yo|你好呀?|您好|嗨|哈[啰喽]|早上好|晚上好|在吗|帮助|"
     r"怎么用|你能做什么|你是谁|试试|测试|开始|用法|使用说明|打个招呼)(?:\s+(?:there|fixproof))?"

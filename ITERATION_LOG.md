@@ -9,6 +9,7 @@
 | `v0.1.2-launch` → `v0.1.2` | Waiting for ACK delivery delayed verification. | Start the ACK immediately and resolve while it travels. Measure send and confirmation separately. Publish the direct links and a single-worker deployment recipe. | [ACK tests](reports/pytest-launch-ack.txt) · [First public run](reports/launch.md) |
 | `v0.1.3` | A sleeping laptop interrupts live chats. | Move the same identity to a Linux service, add restart and rotation policies, and provide a read-only status command. | [Service files](deploy/) and the public retest below |
 | `v0.1.4` | First-time visitors may send only a greeting or a repository link. | Offer three examples, suggest a parseable edit, and invite a follow-up. Count anonymous senders, outcomes, response times and parse misses separately. | [Input and privacy checks](tests/test_guidance.py) · [Local ACP tests](tests/test_acp.py) |
+| `v0.2.0` | A tester could not distinguish a yanked release from a missing version. A second tester found the embedded login confusing. | Check exact pins against the PyPI version endpoint, flag withdrawals, and suggest a comparison without the pin. Put New tab before sign-in. | [Live regression](tests/test_live.py) · [Launch instructions](README.md#try-it-in-one-message) |
 
 ## Public retest · 2026-12-13
 
@@ -20,6 +21,12 @@ The Windows worker was stopped before the Linux worker started. These two messag
 | `add constraint urllib3<1.20` | PYTHON_INCOMPATIBLE | CONFLICT | 0 / 280 ms | 0.713 s | 6.298 s |
 
 The solver checked `urllib3<1.27` separately as a possible repair. No project files were modified. Counting was enabled after the retest. Self-tests are excluded from the feedback log.
+
+## Merry Shipmas peer feedback · 2026-12-21
+
+A V1 tester tried `requests==2.32.0 Python 3.11 and 3.12`. The old report said “version unverified” and suggested an unrelated dependency cap. In a real uv recheck, both interpreters resolved 2.32.0. The report now shows [the withdrawal](https://pypi.org/project/requests/2.32.0/), preserves the exact pin, and offers a comparison without it. The regression also checks that `requests>=2.31.0,<=2.32.0` still selects 2.31.0.
+
+Another tester thought the app link was broken until they found New tab. The launch instructions now lead with that step. These are peer reviews and are tracked separately from external users.
 
 ## External feedback
 
