@@ -35,7 +35,7 @@ async def metadata(q, ev):
         httpx.AsyncClient,
         timeout=httpx.Timeout(6.0, connect=4.0),
         follow_redirects=False,
-        headers={"User-Agent": "FixProof/0.1 (public compatibility check)"},
+        headers={"User-Agent": "FixProof (public compatibility check)"},
     )
     async with client:
         deps = await lookup(client, q, ev)

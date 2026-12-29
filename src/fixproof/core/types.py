@@ -47,6 +47,14 @@ class Evidence:
 
 
 @dataclass
+class Repair:
+    before: str
+    after: str
+    required: str
+    pins: dict[str, str]
+
+
+@dataclass
 class Check:
     python: str
     status: Status
@@ -57,6 +65,30 @@ class Check:
     solve_ms: int = 0
     repair: str = ""
     repair_verified: bool = False
+    change: Repair | None = None
+
+
+class PlanState(StrEnum):
+    VERIFIED = "VERIFIED"
+    UNCHANGED = "UNCHANGED"
+    BLOCKED = "BLOCKED"
+
+
+@dataclass(frozen=True)
+class Edit:
+    line: int
+    before: str
+    after: str
+
+
+@dataclass
+class Plan:
+    state: PlanState
+    summary: str
+    original_target: str
+    entries: int
+    edits: list[Edit] = field(default_factory=list)
+    rechecks: list[Check] = field(default_factory=list)
 
 
 @dataclass
@@ -66,6 +98,7 @@ class Report:
     checks: list[Check]
     elapsed_ms: int
     platform: str
+    plan: Plan | None = None
 
     def data(self):
         return asdict(self)

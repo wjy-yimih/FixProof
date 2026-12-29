@@ -24,3 +24,6 @@ dist/
 *.wallet
 *.pem.*
 .agentverse/
+# Local reports and proposed changes can include project requirements.
+*.patch
+fixproof-*.html

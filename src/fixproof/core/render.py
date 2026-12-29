@@ -3,6 +3,23 @@ def markdown(report, compact=False):
     target = q.package + ("==" + e.version if e.version else " (version unverified)")
     rows = report.checks
     lines = [f"### FixProof · {target}", ""]
+    if report.plan:
+        plan = report.plan
+        lines += [
+            f"**File plan · {plan.state}** · {plan.entries} requirements",
+            f"Requested target replaces `{plan.original_target}` for this check.",
+            plan.summary,
+            "",
+        ]
+        for edit in plan.edits:
+            lines.append(f"- Line {edit.line} · `{edit.before}` → `{edit.after}`")
+        if plan.rechecks:
+            lines += [
+                "",
+                "Full-file recheck · "
+                + " · ".join(f"Python {c.python} **{c.status}**" for c in plan.rechecks),
+            ]
+        lines += ["", "#### Requested target with the original dependency limits", ""]
     if e.yanked:
         lines += [
             "**YANKED** · PyPI maintainers withdrew this release. "
@@ -54,5 +71,10 @@ def markdown(report, compact=False):
                 lines.append(r.command)
             if r.repair:
                 lines += ["# Alternative verified separately", r.repair]
+        if report.plan:
+            commands = {rc.command for rc in rows} | {rc.repair for rc in rows}
+            for c in report.plan.rechecks:
+                if c.command and c.command not in commands:
+                    lines += ["# Full-file recheck", c.command]
         lines.append("```")
     return "\n".join(lines).strip() + "\n"

@@ -18,7 +18,7 @@ from packaging.specifiers import SpecifierSet
 from packaging.utils import canonicalize_name
 from packaging.version import Version
 
-from .types import DEFAULT_PLATFORM, PLATFORMS, UNKNOWN, Check, Status
+from .types import DEFAULT_PLATFORM, PLATFORMS, UNKNOWN, Check, Repair, Status
 
 OPTIONS = [
     "pip",
@@ -144,9 +144,9 @@ def concrete_conflict(q, ev, requires, py):
         if name not in policy:
             continue
         specs = SpecifierSet(policy[name])
-        for a in specs:
-            for b in r.specifier:
-                if "*" in b.version or "*" in a.version:
+        for a in sorted(specs, key=str):
+            for b in sorted(r.specifier, key=str):
+                if "*" in b.version or "*" in a.version or "===" in (a.operator, b.operator):
                     continue
                 va, vb = Version(a.version), Version(b.version)
                 clash = (a.operator == "==" and not r.specifier.contains(va)) or (
@@ -157,7 +157,11 @@ def concrete_conflict(q, ev, requires, py):
                 if a.operator in ("<=", "<") and b.operator in (">=", ">"):
                     clash |= va < vb or va == vb and ("<" == a.operator or ">" == b.operator)
                 if clash:
-                    proposal = name + str(specs)
+                    proposal = name + str(
+                        SpecifierSet(
+                            ",".join([str(specs), *(str(x) for x in r.specifier if x != b)])
+                        )
+                    )
                     if a.operator == ">=" and b.operator in ("<=", "<"):
                         # Preserve all other clauses and allow patches in the required minor line.
                         proposal = name + str(
@@ -247,6 +251,7 @@ async def solve(q, ev, requires, py, remaining):
                         f"Replace {limit} with {replacement}. Recheck passed for this change only.",
                         repair=command(alt, py, q.platform),
                         repair_verified=True,
+                        change=Repair(limit, replacement, needs, retry),
                     )
                 return answer
             if any(
