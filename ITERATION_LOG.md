@@ -10,6 +10,7 @@
 | `v0.1.3` | A sleeping laptop interrupts live chats. | Move the same identity to a Linux service, add restart and rotation policies, and provide a read-only status command. | [Service files](deploy/) and the public retest below |
 | `v0.1.4` | First-time visitors may send only a greeting or a repository link. | Offer three examples, suggest a parseable edit, and invite a follow-up. Count anonymous senders, outcomes, response times and parse misses separately. | [Input and privacy checks](tests/test_guidance.py) · [Local ACP tests](tests/test_acp.py) |
 | `v0.2.0` | A tester could not distinguish a yanked release from a missing version. A second tester found the embedded login confusing. | Check exact pins against the PyPI version endpoint, flag withdrawals, and suggest a comparison without the pin. Put New tab before sign-in. | [Live regression](tests/test_live.py) · [Launch instructions](README.md#try-it-in-one-message) |
+| `v0.3.0` | Readers needed a result before signing in. A suggested change needed proof across the whole input file. | Add a bilingual no-login report, offline HTML export, file checks, a verified patch and explicit CI exit codes. | [Saved runs](reports/showcase.json) · [Planner tests](tests/test_planner_live.py) · [Browser checks](scripts/check_viewer.py) |
 
 ## Public retest · 2026-12-13
 
@@ -27,6 +28,10 @@ The solver checked `urllib3<1.27` separately as a possible repair. No project fi
 A V1 tester tried `requests==2.32.0 Python 3.11 and 3.12`. The old report said “version unverified” and suggested an unrelated dependency cap. In a real uv recheck, both interpreters resolved 2.32.0. The report now shows [the withdrawal](https://pypi.org/project/requests/2.32.0/), preserves the exact pin, and offers a comparison without it. The regression also checks that `requests>=2.31.0,<=2.32.0` still selects 2.31.0.
 
 Another tester thought the app link was broken until they found New tab. The launch instructions now lead with that step. These are peer reviews and are tracked separately from external users.
+
+## Release verification · v0.3.0
+
+The [public replay](https://wjy-yimih.github.io/FixProof/) pairs the first matching release of `psf/requests#7328` with two additional checks. One shows the conflicting line, then verifies a proposed edit against all three direct requirements on Python 3.11 and 3.12. The other preserves the warning for an explicitly pinned, withdrawn release. The results come from public metadata and real uv runs. These are internal regression cases and do not count as external feedback.
 
 ## External feedback
 

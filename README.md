@@ -4,66 +4,129 @@
 [![CI](https://github.com/wjy-yimih/FixProof/actions/workflows/ci.yml/badge.svg)](https://github.com/wjy-yimih/FixProof/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-059669.svg)](LICENSE)
 
-Which PyPI release contains a GitHub fix, and will its dependencies resolve on your Python version? FixProof traces the merge, checks the package metadata and runs uv for each target. You can try it with a public PR or just two lines from your requirements file.
+[中文说明](README.zh-CN.md) · [Interactive report](https://wjy-yimih.github.io/FixProof/) · [Release notes](https://github.com/wjy-yimih/FixProof/releases/tag/v0.3.0) · [Iteration log](ITERATION_LOG.md)
 
-**[Chat with @fixproof on ASI:One](https://asi1.ai/ai/fixproof)** · [Agentverse](https://agentverse.ai/agents/details/agent1qwtcz8eydfvp08aelxfrz2ud3tk77j03wg9k0ml8hh8xefkx5lqk2dnd7gt/profile) · [Iteration log](ITERATION_LOG.md)
+**Which release contains a fix, and can your project resolve it?** Give FixProof a GitHub pull request, commit or PyPI target. It checks the release history and package metadata, runs uv for each Python version and can produce a reviewable `requirements.txt` patch.
 
-Agent address `agent1qwtcz8eydfvp08aelxfrz2ud3tk77j03wg9k0ml8hh8xefkx5lqk2dnd7gt`
+[![FixProof tracing psf/requests PR 7328 to Requests 2.34.0. Python 3.9 is excluded and 3.11 resolves.](reports/preview.png)](https://wjy-yimih.github.io/FixProof/)
+
+## Inspect a real check
+
+Open a saved report without an account. Each example includes the evidence, original constraints and commands to run again. **Run your own** builds a terminal command in your browser. The public page makes no requests for your input.
+
+| Case | What happened |
+| --- | --- |
+| [Trace a fix](https://wjy-yimih.github.io/FixProof/#trace) | [psf/requests#7328](https://github.com/psf/requests/pull/7328) first matched `v2.34.0` in the checked history. Its Python floor excludes 3.9. The 3.11 solve succeeded. |
+| [Repair a conflict](https://wjy-yimih.github.io/FixProof/#repair) | `urllib3<1.20` clashed with Requests. A separate full-file check of `urllib3<1.27` resolved on both 3.11 and 3.12. |
+| [Review a yanked release](https://wjy-yimih.github.io/FixProof/#yanked) | An exact `requests==2.32.0` pin resolved, but PyPI marked it as withdrawn. FixProof blocks a patch for this target. |
+
+These are [recorded results](reports/showcase.json). A solve tests dependency compatibility only. It cannot establish security, behavior at runtime or whether a particular wheel contains the fix.
+
+## Run locally
+
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git, paste this into PowerShell or a POSIX shell. It runs the tagged CLI in a tool environment and writes a self-contained report to the current directory.
+
+```sh
+uvx --python 3.11 --from git+https://github.com/wjy-yimih/FixProof.git@v0.3.0 fixproof 'psf/requests#7328 Python 3.9 and 3.11' --html fixproof-report.html
+```
+
+Open `fixproof-report.html` locally. The viewer also works offline. New checks need network access. The CLI needs Python 3.11 or newer to run, independently of the target versions being checked.
+
+For repeated checks, install once in an active virtual environment from this repository.
+
+```sh
+python -m pip install .
+fixproof 'requests==2.34.0 Python 3.11' --follow-up 'add constraint urllib3<1.20'
+fixproof 'httpx==0.28.1 anyio<5 Python 3.11 and 3.12 macos' --json
+```
+
+## Plan a requirements change
+
+Start with the [included input](examples/requirements.txt) from the repository root.
+
+```sh
+fixproof 'psf/requests#7328 Python 3.11 and 3.12' -r examples/requirements.txt --patch fixproof-change.patch --html fixproof-plan.html
+git apply --check --directory=examples fixproof-change.patch
+```
+
+The original file is untouched. The second command only checks whether Git could apply the patch. Here is the dependency edit from this example.
+
+```diff
+-urllib3<1.20
++urllib3<1.27
+```
+
+For your own project, replace `examples/requirements.txt` with its file path. You can also read a public GitHub file directly.
+
+```sh
+fixproof 'requests==2.34.0 Python 3.11 and 3.12' -r https://github.com/wjy-yimih/FixProof/blob/v0.3.0/examples/requirements.txt --json
+```
+
+- The **target** must have its own line in a UTF-8 `.txt` or `.in` file. FixProof checks the requested target against every other line. It can pin that target and change at most one conflicting direct dependency. It only exports a patch after solving the revised file again on every requested interpreter.
+- Use at most **50 plain public PyPI requirements** and 64 KiB. Blank lines and comments are supported. Extras, markers, direct URLs, local paths, options, includes, hashes, duplicate names and continuations are rejected. For public GitHub blob links use a simple branch, tag or commit SHA. Remote files are fetched anonymously.
+- A patch is relative to the input file's **basename**. For a nested path use `git apply --check --directory=DIR` from the repository root. Review edits and test the application before applying. Existing report and patch files are never overwritten.
+- Use **public dependencies only**. Package names reach the public registries. Saved HTML and JSON include package names, pins, evidence and recheck commands. A patch may include comments near an edit. Inspect artifacts before sharing them.
+
+### Exit codes for CI
+
+```sh
+fixproof 'requests==2.34.0 Python 3.11 and 3.12' -r requirements.txt --check --json
+```
+
+`--check` evaluates the requested target with the original dependency limits. A successful suggested edit does not erase an original conflict.
+
+| Code | Meaning |
+| --- | --- |
+| `0` | All requested checks passed, with no yanked target. |
+| `1` | A conflict, interpreter mismatch, unmerged PR, unreleased fix or yanked target was found. |
+| `2` | Invalid input, unreadable file or output error. |
+| `3` | Evidence or resolution was inconclusive. |
+
+By default the CLI is descriptive. An explicit `--patch` request also exits nonzero when verification blocks the patch. A file already pinned to the requested version that resolves needs no output patch.
 
 ## Try it in one message
 
-In the Merry Shipmas tester, choose **New tab** if the embedded app looks blank. Open [FixProof](https://asi1.ai/ai/fixproof), sign in to ASI:One and send `help` for three copyable examples, or paste this line.
+[Chat with @fixproof on ASI:One](https://asi1.ai/ai/fixproof) · [Agentverse profile](https://agentverse.ai/agents/details/agent1qwtcz8eydfvp08aelxfrz2ud3tk77j03wg9k0ml8hh8xefkx5lqk2dnd7gt/profile)
+
+Agent address `agent1qwtcz8eydfvp08aelxfrz2ud3tk77j03wg9k0ml8hh8xefkx5lqk2dnd7gt`
+
+Sign in for chat. If an embedded tester is blank, open the direct link in a new tab. File plans and HTML export are CLI features.
 
 ```text
 Can the judges install the fix in psf/requests#7328 on Python 3.9? Check Python 3.11 too.
 ```
 
-The first matching release was Requests 2.34.0. It excluded Python 3.9 and resolved on 3.11. In the same chat, send `add constraint urllib3<1.20` to see the conflict and a separately verified alternative.
+Then send `add constraint urllib3<1.20` in the same chat. For a withdrawn release, try `requests==2.32.0 Python 3.11 and 3.12`. Exact pins can resolve with a warning. Ranges and automatic upgrades skip fully yanked releases.
 
-These standalone requests also work without a GitHub link.
+## Reproduce and develop
 
-- **Debug a pin** · `Check requests==2.34.0 with urllib3<1.20 on Python 3.11`
-- **Check an upgrade** · `Upgrade httpx==0.28.1 anyio<5 on Python 3.11 and 3.12`
-
-## Check a withdrawn release
-
-Try `requests==2.32.0 Python 3.11 and 3.12`. FixProof shows the exact pin, a **YANKED** warning and the [PyPI release notice](https://pypi.org/project/requests/2.32.0/). Each column reports what uv actually resolved. A successful solve is no assurance of safety. Use `requests Python 3.11 and 3.12` to compare the newest stable release that has a non-yanked distribution. Version ranges and automatic upgrades skip fully yanked releases.
-
-## Run locally
-
-Use Python 3.11 or 3.12 in the repository root. The CLI works without an Agentverse account. It checks dependency resolution only. It never installs your target packages or executes their code.
-
-### Linux and macOS
+In a Python 3.11 or 3.12 virtual environment, run these commands from the repository root.
 
 ```sh
-python3 -m venv .venv
-. .venv/bin/activate
 python -m pip install -c constraints-tested.txt -e '.[agent,test]'
-python -m fixproof.cli 'psf/requests#7328 Python 3.9 and 3.11' --follow-up 'add constraint urllib3<1.20'
+ruff check .
+python -m pytest -m 'not live' -q
 python -m pytest -q
 ```
 
-For an independent check, copy the POSIX command in a report into a shell with uv installed. Here is the successful Python 3.11 case.
+The full suite uses GitHub, PyPI, uv and local ACP messages. A live test can fail during a registry outage. For repeated GitHub checks, optionally set `GITHUB_TOKEN` in the process environment with public read access. The CLI does not load a project's `.env`. No LLM or Agentverse account is required for local checks.
+
+```sh
+python scripts/build_showcase.py --offline
+python -m pip install '.[browser]'
+python -m playwright install chromium
+python scripts/check_viewer.py
+```
+
+Omit `--offline` to replace the public snapshots after all three live examples pass their acceptance checks. See the [original launch report](reports/acceptance.md) for earlier baseline checks.
+
+To rerun the successful Python 3.11 case directly in a POSIX shell with uv on PATH, run the following.
 
 ```sh
 printf '%s\n' requests==2.34.0 | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.11 --python-platform x86_64-unknown-linux-gnu -
 ```
 
-### Windows PowerShell
-
-```powershell
-py -3.11 -m venv .venv
-$py = '.\.venv\Scripts\python.exe'
-& $py -m pip install -c constraints-tested.txt -e '.[agent,test]'
-& $py -m fixproof.cli 'Can the judges install the fix in psf/requests#7328 on Python 3.9? Check Python 3.11 too.' --follow-up 'add constraint urllib3<1.20'
-& $py -m fixproof.cli "requests==2.34.0`nurllib3<2`nPython 3.11" --json
-& $py -m pytest -q -s
-& $py scripts/acceptance.py
-```
-
-The solver targets Linux x86-64 by default. Follow up with `windows` for Windows x64, `macos` for Apple Silicon or `linux` to reset. Reproduction commands use POSIX shell syntax and require uv on PATH.
-
-The core alone installs with `pip install -e .`. No LLM key is required. The live tests need network access to GitHub and PyPI, plus the uv executable installed by the project. The CLI emits diagnostic statuses for inconclusive checks. The acceptance runner exits nonzero if the expected live verdicts or time limits fail. See [the Markdown report](reports/acceptance.md), [machine-readable results](reports/acceptance.json), [direct uv output](reports/uv.txt) and [local ACP timings](reports/pytest.txt).
+The solver targets Linux x86-64 by default. Use `windows` for Windows x64, `macos` for Apple Silicon or `linux` to reset. Reproduction commands in the report use POSIX shell syntax.
 
 ## Check a fix
 
@@ -88,7 +151,7 @@ The engine checks stable GitHub Releases by publication time, in a window of 50 
 
 - `src/fixproof/core` parses input, fetches independent evidence concurrently, solves each Python target, then renders Markdown and JSON. Public metadata may be reused for 120 seconds. Each follow-up reruns the solver when the interpreter and artifacts are eligible.
 - `src/fixproof/agent` acknowledges each ACP envelope first, isolates state by sender and session for 20 minutes, and ignores control-only turns and duplicate message IDs for counting. The handler allows up to 13 seconds for verification and keeps time for transport. The public launch test measured both responses within 20 seconds.
-- `src/fixproof/telemetry` records only outcome metrics in ignored local JSONL. The [event counter](https://github.com/nerdconf/shipmas-starter/blob/main/fetch-agent/fetch_users_ping.py) is optional. Only the live handler with MS_TELEMETRY_ENABLED=true and both event credentials sends a project-scoped pseudonym. CLI runs and local tests are excluded.
+- `src/fixproof/telemetry` records outcome metrics in ignored local JSONL. CLI logging requires an explicit `FIXPROOF_LOG` path. The [event counter](https://github.com/nerdconf/shipmas-starter/blob/main/fetch-agent/fetch_users_ping.py) is optional. Only the live handler with MS_TELEMETRY_ENABLED=true and both event credentials sends a project-scoped pseudonym. CLI runs and local tests are excluded.
 
 ## Inspect usage on a Linux worker
 
