@@ -8,6 +8,7 @@ import os
 import sys
 from pathlib import Path
 
+from . import __version__
 from .core.engine import verify
 from .core.manifest import load_manifest
 from .core.parse import parse
@@ -15,6 +16,7 @@ from .core.planner import plan
 from .core.render import markdown
 from .core.types import UNKNOWN, PlanState, Report, Status
 from .telemetry.counter import record
+from .viewer import snapshot, standalone
 
 
 def output_path(path: Path | None, suffix: str):
@@ -58,6 +60,7 @@ async def run(args):
         if not math.isfinite(value) or value <= 0:
             raise ValueError("Timeouts must be positive finite numbers.")
     output_path(args.patch, ".patch")
+    output_path(args.html, ".html")
     q = None
     reports = []
     patch = b""
@@ -82,6 +85,9 @@ async def run(args):
     else:
         for report in reports:
             print(markdown(report))
+    if args.html:
+        write_new(args.html, standalone(snapshot(reports)))
+        print("Portable report written. Open the HTML file in your browser.", file=sys.stderr)
     if args.patch:
         if patch:
             write_new(args.patch, patch)
@@ -118,6 +124,8 @@ def main():
     )
     ap.add_argument("--solver-timeout", type=float, default=12.0)
     ap.add_argument("--json", action="store_true")
+    ap.add_argument("--html", type=Path, help="Save a portable interactive .html report")
+    ap.add_argument("--version", action="version", version="FixProof " + __version__)
     try:
         return asyncio.run(run(ap.parse_args()))
     except ValueError as err:

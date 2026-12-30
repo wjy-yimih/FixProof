@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#0b3531">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-dfQaL+vmlbdAwhX8UEWPm2wPhZG5H+eT7dh4Iaz9+zg='; style-src 'sha256-Zyks3G33MUr8qg5YNiCD9jpHthhmWIYdJTxJFYHRtTw='; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Follow a Python fix from a GitHub merge to PyPI, compare real uv results and review a verified dependency edit.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%230b3531'/%3E%3Cpath d='M8 20l8 8 16-17' fill='none' stroke='%23c6fa68' stroke-width='5'/%3E%3C/svg%3E">
+<title>FixProof · Python compatibility report</title>
+<style>/* Paper, dark green ink and a high-visibility line through the evidence. */
+:root {
+  --paper: #f6f7f3;
+  --ink: #112d2b;
+  --muted: #576d69;
+  --border: #d9dfd8;
+  --green: #086954;
+  --lime: #c5f86b;
+  --mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --sans: "Aptos", "Segoe UI", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+*, *:before, *:after {box-sizing: border-box}
+html {font-family: var(--sans); background: var(--paper); color: var(--ink); text-size-adjust: 100%}
+body, h1, h2, h3, h4, p, dl, dd, pre, fieldset {margin: 0}
+::selection {color: #092e28; background: var(--lime)}
+body {font-size: 16px; line-height: 1.48; -webkit-font-smoothing: antialiased}
+a, button, summary {color: inherit; text-decoration: none; cursor: pointer; touch-action: manipulation}
+a, button {display: inline-flex; align-items: center; justify-content: center; gap: 6px}
+button, select, input {font: inherit; color: inherit}
+button {border: 0; padding: 0; background: none}
+button, a, summary, input, select {transition: color .16s, background-color .16s, border-color .16s, box-shadow .16s}
+a:hover, button:hover, summary:hover {color: var(--green)}
+:focus-visible {outline: 3px solid #047cbe; outline-offset: 3px}
+code, pre {font: .91em/1.55 var(--mono); overflow-wrap: anywhere}
+.icon {display: inline-block; flex: none; width: 1.13em; height: 1.13em; vertical-align: middle}
+.wrap {width: min(1100px, calc(100% - 96px)); margin-inline: auto}
+header {background: #fff; border-bottom: 1px solid var(--border)}
+.bar, .actions, .brand, .chooser, nav, .date, .results-head, .spec, .card-top, .foot-tools, footer, footer div,
+.modal-head, .options, .modal-links, .diff-heading {display: flex; align-items: center}
+.bar, .chooser, .results-head, .card-top, .foot-tools, footer, .modal-head {justify-content: space-between}
+.bar {min-height: 76px}
+.brand {gap: 10px; font-size: 26px; font-weight: 750; letter-spacing: -1.35px; line-height: 1}
+.logo {width: 37px; height: 37px}
+.version {font: 11px var(--mono); letter-spacing: .1px; padding: 4px 6px; border-radius: 5px; background: #eef2eb; color: var(--muted)}
+.actions {gap: 24px; font-size: 15px; font-weight: 600}
+.actions button, .actions a {min-height: 40px}
+.actions .link-button {font-size: 14px; gap: 7px}
+.primary {gap: 9px; color: #fff; padding: 0 17px; border-radius: 9px; background: #0b3531; box-shadow: inset 0 0 0 1px #092e28}
+.primary .icon {color: var(--lime)}
+.primary:hover {color: #fff; background: var(--green)}
+.chooser {gap: 12px; margin-block: 25px 19px}
+nav {position: relative; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: thin}
+nav a {gap: 8px; min-height: 42px; padding: 0 14px; color: #526460; font-size: 15px; font-weight: 600; white-space: nowrap; border: 1px solid transparent; border-radius: 9px}
+nav a:focus-visible {outline-offset: -3px}
+nav a:hover {background: #e9eee7}
+nav [aria-current] {color: var(--ink); border-color: #cbd5cb; background: #fff; box-shadow: 0 2px 3px #18322006}
+.num {color: #61716d; font: 12px var(--mono)}
+[aria-current] .num {color: var(--green); font-weight: 700}
+.date, .spec {flex: none; gap: 7px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums}
+.lead, .target {background: white; border: 1px solid var(--border); box-shadow: 0 2px 3px #0c282706}
+.lead {overflow: hidden; border-radius: 18px}
+.hero {position: relative; isolation: isolate; display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; background: #0b3531; padding: 33px 41px 36px; color: #fff; gap: 18px}
+.hero:before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background-image: radial-gradient(#b4f5c638 1px, transparent 1.2px);
+  background-size: 15px 15px;
+  mask-image: linear-gradient(90deg, transparent 29%, black 80%);
+}
+.story, .plot, .source, .source span, .target {min-width: 0}
+.story {animation: arrive .25s ease-out}
+.overline {display: flex; gap: 10px; align-items: center; font: 600 12px/1.4 var(--mono); color: var(--lime); letter-spacing: 1.5px}
+.overline i {display: inline-block; width: 9px; height: 9px; background: currentColor}
+h1 {margin-block: 16px 14px; font-size: clamp(38px, 4.3vw, 57px); line-height: 1.015; font-weight: 640; letter-spacing: -.055em; overflow-wrap: anywhere}
+h1 span {color: var(--lime)}
+.story p {color: #d9e7e1; max-width: 460px; text-wrap: pretty; font-size: 16px; line-height: 1.4}
+.yanked h1 span, .yanked .overline {color: #ffd67b}
+.plot {display: flex; align-items: center; justify-content: center}
+.map {width: 100%; max-width: 510px; display: block; overflow: visible}
+.map text {font: 13px var(--mono); fill: #f7fbf8}
+.map .trunk, .map .route {fill: none; stroke-width: 2; stroke: #a4d4bd}
+.map .route {stroke: currentColor; stroke-dasharray: 240; stroke-dashoffset: 0; animation: draw .65s ease-out}
+.map .node circle {stroke: #9abbaf; stroke-width: 1.8; fill: #1b4e46}
+.map .node path {fill: none; stroke: white; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round}
+.map .node.center circle {fill: var(--lime); stroke: var(--lime)}
+.map .node.withdrawn circle {fill: #ffd67b; stroke: #ffd67b}
+.map .node.center path {stroke: #16352e}
+.map .wire.pass {color: var(--lime)}
+.map .wire.fail {color: #ff9f8e}
+.map .wire.warn {color: #ffd572}
+.map .endpoint {fill: #0b3531; stroke: currentColor; stroke-width: 1.5}
+.map .wire text {font-size: 13.5px; font-weight: 600; fill: currentColor}
+.diff {width: 94%; border: 1px solid #71908b; border-radius: 12px; background: #062523; padding: 0 0 14px; overflow: hidden; font: 16px/1.8 var(--mono)}
+.diff-heading {font: 600 14px var(--sans); gap: 9px; padding: 16px 20px; color: #f0f6f2}
+.diff-heading b {color: var(--lime); margin-left: auto; font: 11px var(--mono); letter-spacing: .08em}
+.minus, .plus {overflow-wrap: anywhere; padding: 4px 18px}
+.minus {color: #ffbba9; background: #502e2b}
+.plus {color: var(--lime); background: #1e4a33}
+.diff span {display: inline-block; min-width: 31px; color: #e1e9e6ab; font-size: 14px}
+.chain {display: flex; align-items: stretch; padding: 0 6px}
+.source {flex: 1; flex-wrap: nowrap; gap: 11px; justify-content: flex-start; padding: 19px 24px; position: relative}
+.source + .source:before {content: ""; position: absolute; left: 0; height: 34px; width: 1px; background: var(--border)}
+.source > .icon:first-child {width: 21px; height: 21px; color: var(--green)}
+.source > .icon:last-child {height: 15px; width: 15px; color: #6c7e79; margin-left: auto}
+.source small, .source strong {display: block}
+.source small {font-size: 13px; margin-bottom: 3px; color: var(--muted)}
+.source strong {font: 600 14px/1.4 var(--mono); letter-spacing: -.35px; overflow-wrap: anywhere}
+a.source:hover {background: #f1f8ed}
+.source:focus-visible {outline-offset: -4px}
+.results {margin-top: 31px}
+.results-head {flex-wrap: wrap; gap: 10px; margin-bottom: 15px}
+h2, h3, h4 {line-height: 1.23; font-weight: 660}
+h2 {letter-spacing: -.035em; font-size: 26px}
+h3 {letter-spacing: -.025em; font-size: 22px}
+h4 {font-size: 15px; margin-bottom: 9px}
+.spec b {color: #889691}
+.cards {display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); align-items: start; gap: 18px}
+.cards.single {grid-template-columns: minmax(0,1fr)}
+.target {border-radius: 14px; overflow: hidden}
+.target-main {padding: 21px 24px 18px}
+.card-top {gap: 12px; flex-wrap: wrap; margin-bottom: 12px}
+.target p, .notes p {font-size: 16px; color: #3f5551; overflow-wrap: anywhere}
+.target p code, .recheck code, .limits code, .notes code {border-radius: 4px; font-size: 13px; padding: 2px 5px; background: #f0f3ef; color: var(--ink)}
+.badge {display: inline-flex; gap: 6px; align-items: center; font-weight: 650; font-size: 14px; border-radius: 20px; padding: 4px 11px 4px 8px}
+.badge .icon {stroke-width: 2.7}
+.badge.pass {color: #006345; background: #ddf6e7}
+.badge.fail {color: #a33120; background: #ffebe6}
+.badge.warn {color: #764500; background: #ffefc2}
+.recheck, .limits {display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; font-size: 15px; color: var(--muted)}
+.recheck {margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); justify-content: space-between}
+.limits {margin-bottom: 13px; overflow-wrap: anywhere}
+.limits code {background: #e7ece6}
+details summary {list-style: none; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600}
+summary::-webkit-details-marker {display: none}
+.target summary {border-top: 1px solid #e0e5de; padding: 14px 24px; color: var(--green); justify-content: space-between}
+.target summary:hover {background: #f4f8f2}
+.target summary span {display: inline-flex; align-items: center; gap: 9px}
+summary:focus-visible {outline-offset: -3px}
+summary > svg {transition: transform .2s}
+details[open] summary > svg {transform: rotate(180deg)}
+.detail-body {padding: 4px 24px 22px}
+.pins {font: 13px/1.45 var(--mono); margin-bottom: 15px}
+.pins div {display: flex; gap: 10px; justify-content: space-between; border-top: 1px solid #e6ebe6; padding: 7px 0; overflow-wrap: anywhere}
+.pins dd {color: var(--green); text-align: right}
+.command {border-radius: 9px; background: #112f2c; color: #eff6f4; margin-top: 10px; padding: 9px 15px 15px}
+.command > div {display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: #c1d8d2; font-size: 14px}
+.command button {color: var(--lime); font-size: 14px; min-height: 30px; padding-inline: 5px}
+.command button:hover {color: white}
+pre {white-space: pre-wrap; font-size: 14px; user-select: all}
+.disclaimer {display: flex; gap: 8px; align-items: flex-start; color: var(--muted); margin: 16px 0 23px; font-size: 14px}
+.disclaimer .icon {margin-top: .15em}
+.foot-tools {align-items: flex-start; gap: 18px; border-block: 1px solid var(--border); padding-block: 4px}
+.foot-tools button, .notes summary {font-size: 15px; color: var(--green); font-weight: 600; min-height: 44px; flex-shrink: 0}
+.notes {min-width: 0}
+.notes .detail-body {padding: 4px 0 20px}
+.notes p {font-size: 15px; margin: 6px 0}
+.notes a, footer a, footer button, .modal-links a {font-weight: 600; font-size: 14px; color: var(--green)}
+.notes a {margin: 9px 15px 0 0}
+footer {font-size: 14px; line-height: 1.6; gap: 14px; color: var(--muted); padding: 21px 0 31px}
+footer div {gap: 20px; white-space: nowrap}
+footer div a:hover, .notes a:hover, footer button:hover, .modal-links a:hover, .foot-tools button:hover {text-decoration: underline}
+
+dialog {background: white; color: var(--ink); width: min(620px, calc(100% - 28px)); max-height: 90dvh; padding: 0; border: 1px solid #cedad0; border-radius: 17px; box-shadow: 0 28px 70px #0b353140}
+dialog[open] {animation: arrive .2s ease-out}
+dialog::backdrop {background: #051f1db8; backdrop-filter: blur(2px)}
+body:has(dialog[open]) {overflow: hidden}
+.modal-head {padding: 17px 24px; border-bottom: 1px solid var(--border)}
+.modal-head button {border-radius: 9px; width: 36px; height: 36px; background: #edf1eb}
+.fields {padding: 20px 24px 22px}
+.fields p, #hint {font-size: 15px; color: var(--muted); display: block}
+.fields > p:first-child {margin-bottom: 20px}
+.fields label, .fields legend {font-weight: 600; font-size: 15px; padding: 0}
+#target, #limit, select {border-radius: 7px; padding: 9px; background: #fafbf9; border: 1px solid #aebcb4; min-width: 0}
+#target, #limit {display: block; margin: 6px 0; width: 100%; font: 15px/1.45 var(--mono)}
+#hint {font: 13px var(--mono); overflow-wrap: anywhere}
+fieldset {border: 0; padding: 0; min-inline-size: 0; margin-top: 19px}
+.pick {display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px}
+.pick label {position: relative; cursor: pointer}
+.pick span {display: block; font: 14px var(--mono); border: 1px solid #c5cfc6; border-radius: 6px; padding: 9px 8px}
+.pick input {position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%}
+.pick input:checked + span {color: var(--lime); background: var(--ink); border-color: var(--ink)}
+.pick input:focus-visible + span {outline: 3px solid #047cbe; outline-offset: 2px}
+.options {margin-block: 20px; flex-wrap: wrap; gap: 11px 26px}
+.options label {display: flex; gap: 8px; align-items: center; cursor: pointer}
+.options input {accent-color: var(--green); width: 19px; height: 19px; margin: 0}
+#guidance {font-size: 14px; padding-block: 12px 17px}
+.modal-links {gap: 10px 17px; flex-wrap: wrap}
+#notice {position: fixed; z-index: 5; bottom: 16px; left: 50%; transform: translate(-50%, 15px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; background: var(--ink); color: #fff; border-radius: 10px; padding: 12px 16px; font-size: 14px}
+#notice.visible {opacity: 1; transform: translate(-50%, 0)}
+:lang(zh) h1 {letter-spacing: -.025em; line-height: 1.14; font-size: clamp(34px, 4vw, 51px)}
+:lang(zh) h2 {font-size: 23px}
+:lang(zh) .story p, :lang(zh) .target p {font-size: 15px; line-height: 1.65}
+@keyframes arrive {from {opacity: 0; transform: translateY(5px)}}
+@keyframes draw {from {stroke-dashoffset: 240}}
+@media (max-width: 1100px) {
+  .wrap {width: calc(100% - 60px)}
+  .source {padding-inline: 16px; gap: 8px}
+  .source strong {font-size: 13px}
+  .story p {font-size: 15px}
+  .hero {padding: 30px}
+  .chooser {flex-wrap: wrap}
+  nav a {padding-inline: 11px}
+  .card-top {margin-bottom: 9px}
+}
+@media (max-width: 910px) {
+  .date {font-size: 13px}
+  .chooser {margin-block: 17px}
+  .chain {display: grid; grid-template-columns: repeat(2, minmax(0,1fr))}
+  .source:nth-child(3):before {display: none}
+  .source {padding: 13px 19px}
+  .source:nth-child(n+3) {border-top: 1px solid var(--border)}
+  .hero {grid-template-columns: .95fr 1.05fr; padding: 28px 22px}
+  .target-main {padding: 18px}
+  .target summary {padding: 13px 18px}
+  .target p {font-size: 15px}
+  .cards {gap: 13px}
+  .diff {width: 100%}
+  .diff-heading {padding: 13px}
+  footer {flex-wrap: wrap}
+}
+@media (max-width: 740px) {
+  .wrap {width: calc(100% - 34px)}
+  .bar {min-height: 62px}
+  .brand {font-size: 22px; gap: 7px; letter-spacing: -.9px}
+  .logo {width: 32px; height: 32px}
+  .actions {gap: 17px; font-size: 14px}
+  .primary {min-height: 38px; padding-inline: 12px}
+  .actions .link-button {font-size: 13px}
+  .version {display: none}
+  .chooser {gap: 9px; margin-block: 12px 14px}
+  nav {width: 100%; gap: 3px}
+  nav a {padding: 0 10px; font-size: 14px; gap: 6px; min-height: 39px}
+  .date {margin-inline: 3px}
+  .hero {grid-template-columns: 1fr; padding: 24px 22px; gap: 15px}
+  .hero:before {mask-image: linear-gradient(0deg, black, transparent 68%)}
+  .lead {border-radius: 14px}
+  .story p {max-width: none}
+  h1 {font-size: clamp(34px, 7.9vw, 44px); margin-block: 11px}
+  .map {max-width: 390px}
+  .source {padding: 13px; gap: 7px}
+  .chain {padding-inline: 0}
+  .source small {margin: 0}
+  .source > .icon:first-child {width: 17px; height: 17px}
+  .source > .icon:last-child {width: 13px; height: 13px}
+  .cards {grid-template-columns: minmax(0,1fr)}
+  .results {margin-top: 23px}
+  h2, :lang(zh) h2 {font-size: 22px}
+  h3 {font-size: 20px}
+  .spec {font-size: 13px; gap: 6px}
+  .results-head {gap: 6px; margin-bottom: 12px}
+  .diff {font-size: 14px}
+  .detail-body {padding-inline: 18px}
+  .disclaimer {margin-bottom: 17px}
+}
+@media (max-width: 560px) {
+  .actions .repo-link, .actions .link-button .icon {display: none}
+  .actions {gap: 12px}
+  .primary {gap: 5px; font-size: 13px; padding: 0 10px}
+  .modal-head, .fields {padding: 15px 17px}
+  .options {flex-direction: column; align-items: flex-start}
+  #target, #limit {font-size: 16px}
+  .source > .icon:first-child {display: none}
+  .source strong {font-size: 12.5px; letter-spacing: -.35px}
+  .foot-tools button, .notes summary {font-size: 14px}
+  .foot-tools {gap: 9px}
+  .foot-tools:has(details[open]) {display: block}
+  .chooser nav {display: grid; grid-template-columns: .86fr 1fr 1.19fr}
+  .chooser nav a {font-size: 13.5px; line-height: 1.21; padding: 5px; height: 100%; align-items: center; text-align: center; white-space: normal}
+  .chooser nav .num {display: none}
+  .chooser nav:has(a:only-child) {grid-template-columns: 1fr}
+  .chooser nav:has(a:nth-child(2):last-child) {grid-template-columns: 1fr 1fr}
+  .diff-heading {font-size: 13px; gap: 6px}
+  .diff-heading b {font-size: 10px}
+  .overline {font-size: 11px}
+  .map .wire text, .map text {font-size: 15px}
+}
+@media (max-width: 385px) {
+  .wrap {width: calc(100% - 22px)}
+  .primary .icon {display: none}
+  .brand {font-size: 20px}
+  .actions {gap: 9px}
+  .hero {padding: 20px 16px}
+  .target-main, .target summary {padding-inline: 15px}
+  .source {padding: 10px}
+  .source strong {font-size: 12px}
+  .source > .icon:last-child {display: none}
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *:before, *:after {animation: none !important; transition: none !important}
+}
+@media print {
+  @page {margin: 13mm}
+  * {print-color-adjust: exact; animation: none !important}
+  body {background: white}
+  .wrap {width: 100%}
+  .bar {min-height: 54px}
+  .actions, nav, footer, .foot-tools button, .command button, .target summary {display: none}
+  .lead, .target, .command {break-inside: avoid}
+  details:not([open]) > *:not(summary) {display: block}
+  .hero {grid-template-columns: 1fr 1fr; padding: 22px}
+  h1 {font-size: 32px}
+  .cards {grid-template-columns: 1fr}
+}
+
+#limit {margin-bottom: 15px}
+.cards:not(:has(details[open])) {align-items: stretch}
+.target {display: flex; flex-direction: column}
+.target-main {flex-grow: 1}
+nav a {overflow-wrap: anywhere}
+:lang(zh) .card-top h3 {letter-spacing: 0}
+@media (max-width: 560px) {
+  .options {flex-direction: row; align-items: center; gap: 12px}
+  .options label {display: grid; gap: 4px; flex: 1; min-width: 0}
+  .options select {width: 100%; font-size: 14px}
+  .chooser nav {grid-template-columns: .83fr 1.08fr 1fr}
+}
+</style>
+</head>
+<body>
+<noscript>
+  <h1>FixProof</h1>
+  <p><strong>requests 2.34.0</strong> · Python 3.9 PYTHON_INCOMPATIBLE · Python 3.11 SOLVED</p>
+<p><strong>requests 2.34.0</strong> · Python 3.11 CONFLICT · Python 3.12 CONFLICT</p>
+<p><strong>requests 2.32.0</strong> · YANKED · Python 3.11 SOLVED · Python 3.12 SOLVED</p>
+  <p>These are recorded dependency checks. Enable JavaScript to inspect the full evidence and commands.</p>
+</noscript>
+<div id="app"></div>
+<dialog id="builder" aria-labelledby="builder-title"></dialog>
+<div id="notice" role="status" aria-live="polite"></div>
+<script type="application/json" id="reports">{"version":"0.3.0","uv":"0.13.15","captured":"2026-12-29T07:21:12+00:00","examples":true,"reports":[{"query":{"package":"requests","spec":"requests","pythons":["3.9","3.11"],"limits":[],"repo":"psf/requests","ref":"7328","kind":"pr","platform":"x86_64-unknown-linux-gnu","limit_followup":false},"evidence":{"version":"2.34.0","sha":"ef439eb779c1eba7cbdeeeb302b11e1e061b4b7d","tag":"v2.34.0","requires_python":"\u003e=3.10","urls":{"PyPI":"https://pypi.org/pypi/requests/2.34.0/json","PR":"https://github.com/psf/requests/pull/7328","Releases":"https://github.com/psf/requests/releases","Ancestry":"https://github.com/psf/requests/compare/ef439eb779c1eba7cbdeeeb302b11e1e061b4b7d...v2.34.0","Tag":"https://github.com/psf/requests/releases/tag/v2.34.0"},"notes":["Stable GitHub releases by publication time. Ancestry cannot rule out a cherry-pick, backport or later revert.","Tag and PyPI version matched. Artifact provenance has not been independently audited."],"source_only":false,"yanked":false},"checks":[{"python":"3.9","status":"PYTHON_INCOMPATIBLE","reason":"Requires-Python \u003e=3.10 excludes 3.9.","advice":"Use a supported interpreter (\u003e=3.10) and repeat the check.","pins":{},"command":"printf '%s\\n' requests==2.34.0 | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.9 --python-platform x86_64-unknown-linux-gnu -","solve_ms":0,"repair":"","repair_verified":false,"change":null},{"python":"3.11","status":"SOLVED","reason":"uv resolved the pinned target and constraints.","advice":"Keep these constraints. Test the project before shipping.","pins":{"certifi":"2026.11.20","charset-normalizer":"3.5.3","idna":"3.22","requests":"2.34.0","urllib3":"2.8.1"},"command":"printf '%s\\n' requests==2.34.0 | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.11 --python-platform x86_64-unknown-linux-gnu -","solve_ms":2391,"repair":"","repair_verified":false,"change":null}],"elapsed_ms":12875,"platform":"x86_64-unknown-linux-gnu","plan":null},{"query":{"package":"requests","spec":"requests","pythons":["3.11","3.12"],"limits":["urllib3\u003c1.20","idna\u003e=3"],"repo":"psf/requests","ref":"7328","kind":"pr","platform":"x86_64-unknown-linux-gnu","limit_followup":false},"evidence":{"version":"2.34.0","sha":"ef439eb779c1eba7cbdeeeb302b11e1e061b4b7d","tag":"v2.34.0","requires_python":"\u003e=3.10","urls":{"PyPI":"https://pypi.org/pypi/requests/2.34.0/json","PR":"https://github.com/psf/requests/pull/7328","Releases":"https://github.com/psf/requests/releases","Ancestry":"https://github.com/psf/requests/compare/ef439eb779c1eba7cbdeeeb302b11e1e061b4b7d...v2.34.0","Tag":"https://github.com/psf/requests/releases/tag/v2.34.0"},"notes":["Stable GitHub releases by publication time. Ancestry cannot rule out a cherry-pick, backport or later revert.","Tag and PyPI version matched. Artifact provenance has not been independently audited.","Public metadata reused for at most 120 seconds. Resolver rerun."],"source_only":false,"yanked":false},"checks":[{"python":"3.11","status":"CONFLICT","reason":"urllib3\u003c1.20 conflicts with urllib3\u003c3,\u003e=1.26.","advice":"Replace urllib3\u003c1.20 with urllib3\u003c1.27. Recheck passed for this change only.","pins":{},"command":"printf '%s\\n' requests==2.34.0 'urllib3\u003c1.20' 'idna\u003e=3' | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.11 --python-platform x86_64-unknown-linux-gnu -","solve_ms":438,"repair":"printf '%s\\n' requests==2.34.0 'urllib3\u003c1.27' 'idna\u003e=3' | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.11 --python-platform x86_64-unknown-linux-gnu -","repair_verified":true,"change":{"before":"urllib3\u003c1.20","after":"urllib3\u003c1.27","required":"urllib3\u003c3,\u003e=1.26","pins":{"certifi":"2026.11.20","charset-normalizer":"3.5.3","idna":"3.22","requests":"2.34.0","urllib3":"1.26.20"}}},{"python":"3.12","status":"CONFLICT","reason":"urllib3\u003c1.20 conflicts with urllib3\u003c3,\u003e=1.26.","advice":"Replace urllib3\u003c1.20 with urllib3\u003c1.27. Recheck passed for this change only.","pins":{},"command":"printf '%s\\n' requests==2.34.0 'urllib3\u003c1.20' 'idna\u003e=3' | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.12 --python-platform x86_64-unknown-linux-gnu -","solve_ms":672,"repair":"printf '%s\\n' requests==2.34.0 'urllib3\u003c1.27' 'idna\u003e=3' | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.12 --python-platform x86_64-unknown-linux-gnu -","repair_verified":true,"change":{"before":"urllib3\u003c1.20","after":"urllib3\u003c1.27","required":"urllib3\u003c3,\u003e=1.26","pins":{"certifi":"2026.11.20","charset-normalizer":"3.5.3","idna":"3.22","requests":"2.34.0","urllib3":"1.26.20"}}}],"elapsed_ms":984,"platform":"x86_64-unknown-linux-gnu","plan":{"state":"VERIFIED","summary":"The revised file resolved on every requested Python version. Review before applying.","original_target":"requests==2.34.0","entries":3,"edits":[{"line":3,"before":"urllib3\u003c1.20","after":"urllib3\u003c1.27"}],"rechecks":[{"python":"3.11","status":"SOLVED","reason":"uv resolved the pinned target and constraints.","advice":"Keep these constraints. Test the project before shipping.","pins":{"certifi":"2026.11.20","charset-normalizer":"3.5.3","idna":"3.22","requests":"2.34.0","urllib3":"1.26.20"},"command":"printf '%s\\n' requests==2.34.0 'urllib3\u003c1.27' 'idna\u003e=3' | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.11 --python-platform x86_64-unknown-linux-gnu -","solve_ms":171,"repair":"","repair_verified":false,"change":null},{"python":"3.12","status":"SOLVED","reason":"uv resolved the pinned target and constraints.","advice":"Keep these constraints. Test the project before shipping.","pins":{"certifi":"2026.11.20","charset-normalizer":"3.5.3","idna":"3.22","requests":"2.34.0","urllib3":"1.26.20"},"command":"printf '%s\\n' requests==2.34.0 'urllib3\u003c1.27' 'idna\u003e=3' | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.12 --python-platform x86_64-unknown-linux-gnu -","solve_ms":281,"repair":"","repair_verified":false,"change":null}]}},{"query":{"package":"requests","spec":"requests==2.32.0","pythons":["3.11","3.12"],"limits":[],"repo":"","ref":"","kind":"package","platform":"x86_64-unknown-linux-gnu","limit_followup":false},"evidence":{"version":"2.32.0","sha":"","tag":"","requires_python":"\u003e=3.8","urls":{"PyPI":"https://pypi.org/pypi/requests/2.32.0/json","Release notice":"https://pypi.org/project/requests/2.32.0/"},"notes":[],"source_only":false,"yanked":true},"checks":[{"python":"3.11","status":"SOLVED","reason":"uv resolved the pinned target and constraints.","advice":"Use a non-yanked release for new deployments.","pins":{"certifi":"2026.11.20","charset-normalizer":"3.5.3","idna":"3.22","requests":"2.32.0","urllib3":"2.8.1"},"command":"printf '%s\\n' requests==2.32.0 | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.11 --python-platform x86_64-unknown-linux-gnu -","solve_ms":188,"repair":"","repair_verified":false,"change":null},{"python":"3.12","status":"SOLVED","reason":"uv resolved the pinned target and constraints.","advice":"Use a non-yanked release for new deployments.","pins":{"certifi":"2026.11.20","charset-normalizer":"3.5.3","idna":"3.22","requests":"2.32.0","urllib3":"2.8.1"},"command":"printf '%s\\n' requests==2.32.0 | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.12 --python-platform x86_64-unknown-linux-gnu -","solve_ms":281,"repair":"","repair_verified":false,"change":null}],"elapsed_ms":6438,"platform":"x86_64-unknown-linux-gnu","plan":null}]}</script>
+<script>/* Everything needed to read a report lives in this file. No third-party scripts or requests. */
+(() => {
+  "use strict";
+  const data = JSON.parse(document.getElementById("reports").textContent);
+  const repo = "https://github.com/wjy-yimih/FixProof";
+  const app = document.getElementById("app");
+  const modal = document.getElementById("builder");
+  const notice = document.getElementById("notice");
+  const cases = data.reports;
+  const keys = cases.map((_, i) => data.examples ? ["trace", "repair", "yanked"][i] : "run-" + (i + 1));
+  const platforms = {
+    "x86_64-unknown-linux-gnu": ["Linux x64", "linux"],
+    "x86_64-pc-windows-msvc": ["Windows x64", "windows"],
+    "aarch64-apple-darwin": ["macOS ARM64", "macos"],
+  };
+  let index = 0;
+  let zh = false;
+  let noticeTimer;
+  const t = (en, cn) => zh ? cn : en;
+  const esc = value => String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[c]);
+  const paths = {
+    arrow: "M4 12h16m-6-6 6 6-6 6",
+    out: "M6 18 18 6M7 6h11v11",
+    check: "m4 12 5 5L20 6",
+    cross: "M6 6l12 12M18 6 6 18",
+    warn: "M12 8v4m0 4v.1M10.4 4 2.3 18a2 2 0 0 0 1.7 3h16a2 2 0 0 0 1.7-3L13.6 4a1.85 1.85 0 0 0-3.2 0Z",
+    down: "m6 9 6 6 6-6",
+    download: "M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4",
+    copy: "M8 8h12v13H8zM15 5V3H3v13h2",
+    terminal: "m4 5 7 7-7 7m9 0h7",
+    branch: "M5 8a2.5 2.5 0 1 0 0-5 2.5 2.5 0 1 0 0 5Zm0 0v8m0 0a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5Zm14 0a2.5 2.5 0 1 0 0 5 2.5 2.5 0 1 0 0-5ZM19 16V9q0-4-4-4h-3m3-3-3 3 3 3",
+    commit: "M2 12h5m10 0h5M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0Z",
+    tag: "M3 3h9l9 9-9 9-9-9V3Zm5 4v1",
+    box: "M3 7 12 2l9 5v10l-9 5-9-5V7Zm0 0 9 5 9-5m-9 5v10M8 4l9 5",
+    edit: "M5 4v16m7-8h9M2 7h6M16 8v8",
+    clock: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18Zm0 4v5l4 2",
+    language: "M3 5h12M9 2v3M6 9a14 14 0 0 0 6 6M13 5Q12 14 3 17m10 4 4-11 4 11m-7-3h6",
+    monitor: "M2 4h20v13H2zM8 21h8m-4-4v4",
+    info: "M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18ZM12 8v.1m0 4v4",
+  };
+  const icon = name => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+  const logo = `<svg class="logo" viewBox="0 0 40 40" fill="none" aria-hidden="true">
+    <rect width="40" height="40" rx="11" fill="#0b3531"/>
+    <path d="M9 23 15 29 31 11M9 12h12M9 17h7" stroke="#c5f86b" stroke-width="3.4" stroke-linejoin="round"/>
+  </svg>`;
+
+  function link(url, label, cls = "") {
+    if (!/^https:\/\/(?:github\.com|pypi\.org|asi1\.ai|docs\.astral\.sh)\//.test(url || "")) {
+      return `<span class="${cls}">${label}</span>`;
+    }
+    return `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer" class="${cls}">${label}${icon("out")}</a>`;
+  }
+
+  function status(row) {
+    return ({
+      SOLVED: ["pass", "check", t("Resolved", "解析通过")],
+      PYTHON_INCOMPATIBLE: ["fail", "cross", t("Excluded", "版本不兼容")],
+      CONFLICT: ["fail", "cross", t("Conflict", "依赖冲突")],
+      NOT_MERGED: ["warn", "warn", t("Unmerged", "未合并")],
+      UNRELEASED: ["warn", "warn", t("Unreleased", "未发版")],
+    })[row.status] || ["warn", "warn", t("Inconclusive", "证据不足")];
+  }
+
+  function badge(row) {
+    const [kind, glyph, text] = status(row);
+    return `<span class="badge ${kind}">${icon(glyph)}${text}</span>`;
+  }
+
+  function nav() {
+    const titles = [t("Trace a fix", "追踪修复"), t("Repair a conflict", "修复依赖冲突"), t("Yanked release", "核对撤回版本")];
+    const tabs = cases.map((r, i) => {
+      const label = data.examples ? titles[i] : esc(r.query.package);
+      return `<a href="#${zh ? "zh/" : ""}${keys[i]}" ${i === index ? 'aria-current="page"' : ""}><span class="num">${String(i+1).padStart(2, "0")}</span>${label}</a>`;
+    }).join("");
+    return `<header><div class="wrap bar">
+      <div class="brand">${logo}FixProof<span class="version">v${esc(data.version)}</span></div>
+      <div class="actions">
+        <button class="link-button" id="language" type="button" lang="${t("zh", "en")}">${icon("language")}${t("中文", "English")}</button>
+        ${link(repo, "GitHub", "repo-link")}
+        <button class="primary" data-run>${icon("terminal")}${t("Run your own", "自己试算")}</button>
+      </div>
+    </div></header>
+    <section class="wrap chooser" aria-label="${t("Report history", "报告历史")}">
+      <nav aria-label="${t("Saved checks", "已保存的核查")}">${tabs}</nav>
+      <div class="date">${icon("clock")}${data.examples ? t("Recorded", "真实记录") : t("Saved", "保存时间")} · ${esc(data.captured.slice(0, 10))} UTC</div>
+    </section>`;
+  }
+
+  function heading(r) {
+    const q = r.query, e = r.evidence, plan = r.plan;
+    const name = esc(q.package), version = esc(e.version);
+    const pkg = `<span>${name} ${version}</span>`;
+    const all = r.checks.every(c => c.status === "SOLVED");
+    const count = r.checks.filter(c => c.status === "SOLVED").length;
+    const total = r.checks.length;
+    if (e.yanked) return [
+      t("WITHDRAWN RELEASE", "已撤回版本"),
+      t(`${pkg}<br>was yanked.`, `${pkg}<br>已被撤回。`),
+      t("PyPI flagged this exact pin. Successful resolution cannot establish that a release is safe to use.",
+        "PyPI 已标记这个固定版本。即使依赖解析通过，也无法证明这个版本可以安全使用。"),
+    ];
+    if (plan && plan.state === "VERIFIED") {
+      const edits = plan.edits.length;
+      return [
+        t("VERIFIED FILE PLAN", "已复核文件方案"),
+        t(`${edits === 1 ? "One edit" : edits + " edits"}.<br><span>${total === 1 ? "Target" : total === 2 ? "Both targets" : "All " + total + " targets"} resolved.</span>`,
+          `修改 ${edits} 行后，<br><span>${total} 个环境全部通过。</span>`),
+        t(`Rechecked ${plan.entries} ${plan.entries === 1 ? "requirement" : "requirements"} with ${name}==${version}. Review before applying.`,
+          `已按 ${name}==${version} 重新检查全部 ${plan.entries} 项依赖。应用前请审阅变更。`)
+      ];
+    }
+    if (plan && plan.state === "BLOCKED") return [
+      t("FILE PLAN BLOCKED", "无法生成文件补丁"),
+      t("No shared patch<br><span>was verified.</span>", "未能验证<br><span>通用补丁。</span>"),
+      esc(plan.summary),
+    ];
+    if (q.repo && e.sha && e.tag && e.version && e.urls.Tag && e.notes.some(s => s.startsWith("Tag and PyPI"))) {
+      const indent = esc(e.requires_python);
+      return [
+        t("GITHUB → PYPI", "从 GITHUB 到 PYPI"),
+        t(`Fix traced to<br>${pkg}`, `最早匹配的版本<br>${pkg}`),
+        t(`First matching stable release in the checked history.${indent ? " Requires Python " + indent + "." : ""}`,
+          `在已核对的历史中，首次包含该提交的稳定版。${indent ? "需要 Python "+indent+"。" : ""}`),
+      ];
+    }
+    if (all) return [t("RESOLVER RESULT", "解析结果"), t(`${pkg}<br>resolved.`, `${pkg}<br>解析通过。`),
+      t("uv found compatible pins for every requested interpreter.", "uv 为每个指定的 Python 版本找到了一组兼容依赖。")];
+    return [
+      t("RESOLVER RESULT", "解析结果"),
+      t(`${name}<br><span>${count} of ${total} resolved.</span>`, `${name}<br><span>${count} / ${total} 个环境通过。</span>`),
+      t("Review each interpreter below. Incomplete evidence stays inconclusive.", "逐项核对下方的解释器结果。证据不全时保留未决状态。"),
+    ];
+  }
+
+  function diagram(r) {
+    const e = r.evidence;
+    if (r.plan?.state === "VERIFIED") return `<div class="diff">
+      <div class="diff-heading">${icon("edit")}${t("Proposed edits", "建议修改")}<b>${t("RECHECKED", "复核通过")}</b></div>
+      ${r.plan.edits.map(edit => `<div class="minus"><span>${edit.line}</span>− ${esc(edit.before)}</div>
+      <div class="plus"><span>${edit.line}</span>+ ${esc(edit.after)}</div>`).join("")}
+    </div>`;
+    const rows = r.checks;
+    const h = Math.max(164, rows.length * 50);
+    const y = h / 2, gap = rows.length < 3 ? 78 : 49;
+    const start = r.query.kind === "pr" ? "PR #" + r.query.ref : r.query.repo ? "COMMIT" : "PyPI";
+    const tag = e.version ? "v" + e.version : "—";
+    const branches = rows.map((row, i) => {
+      const [kind, symbol] = status(row);
+      const cy = y + gap * (i - (rows.length - 1) / 2);
+      const dir = Math.sign(cy - y);
+      return `<g class="wire ${kind}">
+        <path class="route" d="M196 ${y}H241 Q251 ${y} 251 ${y + 10 * dir}V${cy - 10 * dir}Q251 ${cy} 261 ${cy}H298"/>
+        <rect class="endpoint" x="298" y="${cy-19}" width="145" height="38" rx="8"/>
+        <text x="310" y="${cy+5}">Python ${esc(row.python.slice(0,6))}</text>
+        <circle cx="423" cy="${cy}" r="10" fill="currentColor"/>
+        <g transform="translate(416,${cy-7}) scale(.58)"><path d="${paths[symbol]}" stroke="#0b3531" stroke-width="3.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+      </g>`;
+    }).join("");
+    return `<svg class="map" viewBox="0 0 460 ${h}" aria-hidden="true">
+      <path class="trunk" d="M53 ${y}H168"/>
+      <g class="node" transform="translate(50,${y})">
+        <circle r="23"/><path d="${paths[r.query.repo ? "branch":"box"]}" transform="translate(-11,-11) scale(.92)"/>
+        <text y="44" text-anchor="middle">${esc(start)}</text>
+      </g>
+      <g class="node center ${e.yanked ? "withdrawn" : ""}" transform="translate(169,${y})">
+        <circle r="27"/><path d="${paths[e.yanked ? "warn" : "box"]}" transform="translate(-12,-12)"/>
+        <text y="48" text-anchor="middle">${esc(tag.length > 15 ? tag.slice(0,12) + "…" : tag)}</text>
+      </g>
+      ${branches}
+    </svg>`;
+  }
+
+  function evidence(r) {
+    const q = r.query, e = r.evidence, u = e.urls;
+    const nodes = [];
+    if (q.repo && q.kind === "pr") nodes.push(["branch", t("Pull request", "合并请求"), q.repo + "#" + q.ref, u.PR]);
+    if (q.repo && e.sha) nodes.push(["commit", t("Commit", "提交"), e.sha.slice(0, 10), "https://github.com/" + q.repo + "/commit/" + e.sha]);
+    if (q.repo && e.tag) nodes.push(["tag", t("GitHub release", "GitHub 版本"), e.tag, u.Tag]);
+    if (u.PyPI) nodes.push(["box", "PyPI", e.version ? q.package + "==" + e.version : q.spec, u.PyPI]);
+    if (u["Release notice"]) nodes.push(["warn", t("Release notice", "发布说明"), t("Why it was yanked", "查看撤回原因"), u["Release notice"]]);
+    if (!nodes.length) return "";
+    return `<div class="chain">${nodes.map(([pic, title, value, url]) =>
+      link(url, `${icon(pic)}<span><small>${title}</small><strong>${esc(value)}</strong></span>`, "source")
+    ).join("")}</div>`;
+  }
+
+  function hero(r) {
+    const [label, title, desc] = heading(r);
+    return `<section class="lead ${r.evidence.yanked ? "yanked" : ""}">
+      <div class="hero">
+        <div class="story"><div class="overline"><i></i>${label}</div>
+          <h1>${title}</h1><p>${desc}</p>
+        </div>
+        <div class="plot">${diagram(r)}</div>
+      </div>
+      ${evidence(r)}
+    </section>`;
+  }
+
+  function description(c, e) {
+    if (c.status === "PYTHON_INCOMPATIBLE") {
+      return t(`Python ${esc(c.python)} falls outside <code>Requires-Python ${esc(e.requires_python)}</code>.`,
+        `该版本要求 <code>Python ${esc(e.requires_python)}</code>，当前解释器不在范围内。`);
+    }
+    if (c.status === "SOLVED") {
+      if (e.yanked) return t("The exact pin resolved. Choose a release that is still supported before deploying.", "该版本可正常解析。部署前请选择仍受支持的版本。");
+      const count = Object.keys(c.pins).length;
+      return t(`uv resolved ${count} ${count === 1 ? "package" : "packages"} with the requested limits.`, `uv 按指定限制解析了 ${count} 个包。`);
+    }
+    if (c.change && c.repair_verified) {
+      return t(`<code>${esc(c.change.before)}</code> conflicts with <code>${esc(c.change.required)}</code>.`,
+        `<code>${esc(c.change.before)}</code> 与 <code>${esc(c.change.required)}</code> 冲突。`);
+    }
+    return esc(c.reason) + " " + esc(c.advice);
+  }
+
+  function pinList(pins) {
+    const list = Object.entries(pins).sort(([a], [b]) => a.localeCompare(b));
+    if (!list.length) return "";
+    return `<dl class="pins">${list.map(([name, val]) =>
+      `<div><dt>${esc(name)}</dt><dd>${esc(val)}</dd></div>`).join("")}</dl>`;
+  }
+
+  function commandBlock(cmd, label) {
+    if (!cmd) return "";
+    return `<div class="command"><div><span>${label}</span><button data-copy type="button">${icon("copy")}${t("Copy", "复制")}</button></div><pre dir="ltr"><code>${esc(cmd)}</code></pre></div>`;
+  }
+
+  function card(c, idx, r) {
+    const follow = r.plan?.rechecks?.[idx];
+    let after = "";
+    if (follow) after = `<div class="recheck">${t("Full-file recheck", "整文件复核")} ${badge(follow)}</div>`;
+    if (!follow && c.change && c.repair_verified) {
+      after = `<div class="recheck">${t("Verified on this interpreter", "仅本环境已复核")} <code>${esc(c.change.after)}</code></div>`;
+    }
+    const verified = follow?.status === "SOLVED" ? follow.pins : c.change?.pins;
+    const pins = verified || c.pins;
+    const label = verified ? t("Rechecked pins", "复核依赖") : t("Resolved pins", "依赖版本");
+    const cmd = follow?.command || c.repair;
+    const more = Boolean(Object.keys(pins).length || c.command);
+    return `<article class="target">
+      <div class="target-main">
+        <div class="card-top"><h3>Python ${esc(c.python)}</h3>${badge(c)}</div>
+        <p>${description(c, r.evidence)}</p>
+        ${after}
+      </div>
+      ${more ? `<details><summary><span>${icon("terminal")}${Object.keys(pins).length ? t("Pins & commands", "版本与复核命令") : t("Recheck command", "复核命令")}</span>${icon("down")}</summary>
+        <div class="detail-body">
+          ${Object.keys(pins).length ? `<h4>${label}</h4>${pinList(pins)}` : ""}
+          ${commandBlock(c.command, t("Original · POSIX shell", "原始命令 · POSIX"))}
+          ${commandBlock(cmd, t("Recheck · POSIX shell", "复核命令 · POSIX"))}
+        </div></details>` : ""}
+    </article>`;
+  }
+
+  function results(r) {
+    const name = platforms[r.platform]?.[0] || r.platform;
+    const q = r.query, e = r.evidence, p = r.plan;
+    const subtitle = p ? t("Original limits and recheck", "原始限制与复核") : t("Python compatibility", "Python 兼容性");
+    const limits = q.limits.length || p ? `<div class="limits">
+      ${p ? `<span>${t("File target", "原文件目标")} <code>${esc(p.original_target)}</code></span>` : ""}
+      ${q.limits.length ? `<span>${t("Other requirements", "其他依赖")} ${q.limits.map(s=>`<code>${esc(s)}</code>`).join(" ")}</span>` : ""}
+    </div>` : "";
+    return `<section class="results">
+      <div class="results-head"><h2>${subtitle}</h2><div class="spec">
+        ${icon("monitor")}${esc(name)}<b>·</b> uv ${esc(data.uv)}<b>·</b>${(r.elapsed_ms/1000).toFixed(2)} s
+      </div></div>
+      ${limits}
+      <div class="cards ${r.checks.length === 1 ? "single" : ""}">${r.checks.map((c, i) => card(c, i, r)).join("")}</div>
+      <div class="disclaimer">${icon("info")}${t("Dependency resolution only. No target packages were installed or run.", "仅验证依赖解析。未安装或运行目标包。")}</div>
+      <div class="foot-tools">
+        <details class="notes"><summary>${icon("down")}${t("Evidence & limits", "证据与边界")}</summary>
+          <div class="detail-body">
+            <p>${t("Captured", "记录于")} ${esc(data.captured)} · <code>${esc(r.platform)}</code></p>
+            ${e.requires_python ? `<p>Requires-Python <code>${esc(e.requires_python)}</code></p>` : ""}
+            ${p ? `<p>${esc(p.summary)}</p>` : ""}
+            ${e.notes.map(n => `<p>${esc(note(n))}</p>`).join("")}
+            ${e.urls.Ancestry ? link(e.urls.Ancestry, t("Inspect commit ancestry", "检查提交历史")) : ""}
+            ${e.urls.Releases ? link(e.urls.Releases, t("All GitHub releases", "全部 GitHub 版本")) : ""}
+            ${p && data.examples ? link(repo + "/blob/v" + data.version + "/examples/requirements.txt", t("Example input", "示例文件")) : ""}
+          </div>
+        </details>
+        <button data-download>${icon("download")}${t("Export JSON", "导出 JSON")}</button>
+      </div>
+    </section>`;
+  }
+
+  function note(n) {
+    if (!zh) return n;
+    if (n.startsWith("Stable GitHub releases")) return "按发布时间核对稳定版。提交历史无法排除拣选、回移修复或后续回退。";
+    if (n.startsWith("Tag and PyPI")) return "版本标签与 PyPI 版本匹配。尚未单独审计发布产物的来源。";
+    if (n.startsWith("Public metadata")) return "公共元数据最多复用 120 秒，依赖求解已重新执行。";
+    if (n.startsWith("Target =")) return "选取范围内最新的未撤回稳定版本，不自动降级。";
+    return n;
+  }
+
+  function launch() {
+    const q = cases[index].query;
+    const example = data.examples && Boolean(cases[index].plan);
+    const target = q.kind === "pr" ? q.repo + "#" + q.ref :
+      q.repo ? "https://github.com/" + q.repo + "/commit/" + q.ref : q.spec;
+    const platform = platforms[q.platform]?.[1] || "linux";
+    const choices = Array.from({length: 9}, (_, i) => "3." + (i + 7));
+    const selected = q.pythons.map(v => v.split(".").slice(0, 2).join("."));
+    modal.innerHTML = `<div class="modal-head">
+      <h2 id="builder-title">${t("Run a local check", "在本机试算")}</h2>
+      <button data-close aria-label="${t("Close", "关闭")}">${icon("cross")}</button></div>
+      <div class="fields">
+        <p>${t("Build a command for your terminal. Everything you type stays in this tab.", "生成可在终端执行的命令。输入内容仅保留在当前页面。")}</p>
+        <label for="target">${t("GitHub PR, commit URL or PyPI requirement", "GitHub PR、提交链接或 PyPI 目标包")}</label>
+        <input id="target" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(target)}" maxlength="240" aria-describedby="hint">
+        <small id="hint">psf/requests#7328 · requests==2.34.0 · httpx</small>
+        <fieldset><legend>${t("Python versions · pick up to four", "Python 版本 · 最多选四个")}</legend>
+          <div class="pick">${choices.map(v => `<label><input type="checkbox" name="py" value="${v}" ${selected.includes(v) ? "checked" : ""}><span>${v}</span></label>`).join("")}</div>
+        </fieldset>
+        <div class="options">
+          <label>${t("Platform", "目标平台")} <select id="platform">${Object.values(platforms).map(([name, value]) => `<option value="${value}" ${platform === value ? "selected" : ""}>${name}</option>`).join("")}</select></label>
+          <label>${t("Input", "输入")} <select id="file">
+            <option value="none">${t("No file", "不使用文件")}</option>
+            <option value="local">requirements.txt</option>
+            <option value="example" ${example ? "selected" : ""}>${t("Example file", "公开示例文件")}</option>
+          </select></label>
+        </div>
+        <div id="extras">
+          <label for="limit">${t("Additional limits (optional)", "附加限制（可选）")}</label>
+          <input id="limit" type="text" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="urllib3&lt;1.20" maxlength="360" value="${esc(cases[index].plan ? "" : q.limits.join(" "))}">
+        </div>
+        <div id="generated" aria-live="polite"></div>
+        <p id="guidance"></p>
+        <div class="modal-links">${link("https://docs.astral.sh/uv/getting-started/installation/", t("Get uv", "安装 uv"))} ${link(repo + "#run-locally", t("CLI guide", "命令行指南"))} ${link("https://asi1.ai/ai/fixproof", t("Chat on ASI:One", "在 ASI:One 对话"))}</div>
+      </div>`;
+    build();
+    modal.showModal();
+    modal.querySelector("#target").focus();
+  }
+
+  function build() {
+    const target = modal.querySelector("#target").value.trim();
+    const versions = Array.from(modal.querySelectorAll("input[name=py]:checked"), el => el.value);
+    const platform = modal.querySelector("#platform").value;
+    const file = modal.querySelector("#file").value;
+    modal.querySelector("#extras").hidden = file !== "none";
+    const extra = file === "none" ? modal.querySelector("#limit").value.trim().split(/\s+/).filter(Boolean) : [];
+    const out = modal.querySelector("#generated"), hint = modal.querySelector("#guidance");
+    const pr = /^(?:https:\/\/github\.com\/)?[A-Za-z0-9-]{1,39}\/[A-Za-z0-9][\w.-]{0,99}(?:#[1-9]\d{0,8}|\/pull\/[1-9]\d{0,8}|\/commit\/[a-f0-9]{7,40})$/i;
+    const pkg = /^[a-z0-9][\w.-]{0,99}(?:(?:[!<>=~]=|[<>])[0-9][\w.+!*~-]*(?:,(?:[!<>=~]=|[<>])[0-9][\w.+!*~-]*)*)?$/i;
+    const valid = (pr.test(target) || pkg.test(target)) && versions.length > 0 && versions.length <= 4
+      && extra.length <= 10 && extra.every(s => pkg.test(s) && /[<>=]/.test(s));
+    if (!valid) {
+      out.textContent = t("Choose a public target and 1–4 Python versions. Separate limits with spaces.", "请按示例输入公开目标和 1 至 4 个 Python 版本，附加限制使用空格分隔。");
+      hint.textContent = "";
+      return;
+    }
+    const query = [target, ...extra].join(" ") + " Python " + versions.join(", ") + " " + platform;
+    const version = /^\d+\.\d+\.\d+$/.test(data.version) ? data.version : "0.3.0";
+    const source = file === "example" ? repo + "/blob/v" + version + "/examples/requirements.txt" : "requirements.txt";
+    const command = `uvx --python 3.11 --from git+${repo}.git@v${version} fixproof '${query}'` +
+      (file !== "none" ? " -r " + source + " --patch fixproof-change.patch" : "") + " --html fixproof-report.html";
+    out.innerHTML = commandBlock(command, t("PowerShell or POSIX", "PowerShell 或 POSIX"));
+    hint.textContent = t("Requires uv and Git. Run in your terminal, then open fixproof-report.html. Use fresh output filenames.",
+      "需要 uv 和 Git。复制到终端运行，然后打开 fixproof-report.html。请使用未占用的输出文件名。") +
+      (file !== "none" ? t(" Use plain public PyPI requirements only. Edits are proposed, never applied.",
+        " 仅使用公开 PyPI 依赖。工具只提供补丁，不会改动源文件。") : "");
+  }
+
+  function toast(message) {
+    clearTimeout(noticeTimer);
+    notice.textContent = message;
+    notice.classList.add("visible");
+    noticeTimer = setTimeout(() => notice.classList.remove("visible"), 2600);
+  }
+
+  async function copy(btn) {
+    const pre = btn.closest(".command").querySelector("pre");
+    try {
+      await navigator.clipboard.writeText(pre.textContent);
+      btn.innerHTML = icon("check") + t("Copied", "已复制");
+      setTimeout(() => { btn.innerHTML = icon("copy") + t("Copy", "复制"); }, 2200);
+    } catch {
+      const range = document.createRange();
+      range.selectNodeContents(pre);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      btn.textContent = t("Use Ctrl/Cmd+C", "请手动复制");
+      toast(t("Command selected. Use your copy shortcut.", "命令已选中，请手动复制。"));
+    }
+  }
+
+  function download() {
+    const content = JSON.stringify(cases[index], null, 2) + "\n";
+    const url = URL.createObjectURL(new Blob([content], {type:"application/json"}));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "fixproof-" + keys[index] + ".json";
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  function render() {
+    const hash = location.hash.slice(1);
+    zh = hash.startsWith("zh/");
+    index = Math.max(0, keys.indexOf(hash.replace(/^zh\//, "")));
+    const current = cases[index];
+    document.documentElement.lang = t("en", "zh-CN");
+    document.title = "FixProof · " + current.query.package + " " + current.evidence.version + t(" · Python compatibility", " · Python 兼容性");
+    app.innerHTML = nav() + `<main class="wrap">
+      ${hero(current)}${results(current)}
+    </main>
+    <footer class="wrap">
+      <span>FixProof · ${t("Saved results. Run a new check for current data.", "当前为保存的结果，请重新运行以获取最新数据。")}</span>
+      <div>${link(repo, "GitHub")}${link("https://asi1.ai/ai/fixproof", "ASI:One")}
+      <button data-run>${t("Run your own", "自己试算")}${icon("arrow")}</button></div>
+    </footer>`;
+    const active = app.querySelector('[aria-current="page"]');
+    if (active) active.parentElement.scrollLeft = active.offsetLeft - active.parentElement.offsetLeft - 10;
+  }
+
+  document.addEventListener("click", ev => {
+    const b = ev.target.closest("button");
+    if (!b) return;
+    if (b.id === "language") location.hash = (zh ? "" : "zh/") + keys[index];
+    else if (b.hasAttribute("data-run")) launch();
+    else if (b.hasAttribute("data-close")) modal.close();
+    else if (b.hasAttribute("data-copy")) copy(b);
+    else if (b.hasAttribute("data-download")) download();
+  });
+  modal.addEventListener("input", build);
+  modal.addEventListener("click", ev => {
+    if (ev.target === modal) {
+      const box = modal.getBoundingClientRect();
+      if (ev.clientX < box.left || ev.clientX > box.right || ev.clientY < box.top || ev.clientY > box.bottom) modal.close();
+    }
+  });
+  window.addEventListener("hashchange", () => {
+    const focused = document.activeElement;
+    const focusLang = focused.id === "language";
+    const focusTab = focused.closest("nav");
+    render();
+    if (focusLang || focusTab) document.querySelector(focusLang ? "#language" : '[aria-current="page"]')?.focus({preventScroll:true});
+  });
+  render();
+})();
+</script>
+</body>
+</html>

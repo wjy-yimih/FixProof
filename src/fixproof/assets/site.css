@@ -1,0 +1,305 @@
+/* Paper, dark green ink and a high-visibility line through the evidence. */
+:root {
+  --paper: #f6f7f3;
+  --ink: #112d2b;
+  --muted: #576d69;
+  --border: #d9dfd8;
+  --green: #086954;
+  --lime: #c5f86b;
+  --mono: "Cascadia Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --sans: "Aptos", "Segoe UI", "Helvetica Neue", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+*, *:before, *:after {box-sizing: border-box}
+html {font-family: var(--sans); background: var(--paper); color: var(--ink); text-size-adjust: 100%}
+body, h1, h2, h3, h4, p, dl, dd, pre, fieldset {margin: 0}
+::selection {color: #092e28; background: var(--lime)}
+body {font-size: 16px; line-height: 1.48; -webkit-font-smoothing: antialiased}
+a, button, summary {color: inherit; text-decoration: none; cursor: pointer; touch-action: manipulation}
+a, button {display: inline-flex; align-items: center; justify-content: center; gap: 6px}
+button, select, input {font: inherit; color: inherit}
+button {border: 0; padding: 0; background: none}
+button, a, summary, input, select {transition: color .16s, background-color .16s, border-color .16s, box-shadow .16s}
+a:hover, button:hover, summary:hover {color: var(--green)}
+:focus-visible {outline: 3px solid #047cbe; outline-offset: 3px}
+code, pre {font: .91em/1.55 var(--mono); overflow-wrap: anywhere}
+.icon {display: inline-block; flex: none; width: 1.13em; height: 1.13em; vertical-align: middle}
+.wrap {width: min(1100px, calc(100% - 96px)); margin-inline: auto}
+header {background: #fff; border-bottom: 1px solid var(--border)}
+.bar, .actions, .brand, .chooser, nav, .date, .results-head, .spec, .card-top, .foot-tools, footer, footer div,
+.modal-head, .options, .modal-links, .diff-heading {display: flex; align-items: center}
+.bar, .chooser, .results-head, .card-top, .foot-tools, footer, .modal-head {justify-content: space-between}
+.bar {min-height: 76px}
+.brand {gap: 10px; font-size: 26px; font-weight: 750; letter-spacing: -1.35px; line-height: 1}
+.logo {width: 37px; height: 37px}
+.version {font: 11px var(--mono); letter-spacing: .1px; padding: 4px 6px; border-radius: 5px; background: #eef2eb; color: var(--muted)}
+.actions {gap: 24px; font-size: 15px; font-weight: 600}
+.actions button, .actions a {min-height: 40px}
+.actions .link-button {font-size: 14px; gap: 7px}
+.primary {gap: 9px; color: #fff; padding: 0 17px; border-radius: 9px; background: #0b3531; box-shadow: inset 0 0 0 1px #092e28}
+.primary .icon {color: var(--lime)}
+.primary:hover {color: #fff; background: var(--green)}
+.chooser {gap: 12px; margin-block: 25px 19px}
+nav {position: relative; gap: 6px; min-width: 0; overflow-x: auto; scrollbar-width: thin}
+nav a {gap: 8px; min-height: 42px; padding: 0 14px; color: #526460; font-size: 15px; font-weight: 600; white-space: nowrap; border: 1px solid transparent; border-radius: 9px}
+nav a:focus-visible {outline-offset: -3px}
+nav a:hover {background: #e9eee7}
+nav [aria-current] {color: var(--ink); border-color: #cbd5cb; background: #fff; box-shadow: 0 2px 3px #18322006}
+.num {color: #61716d; font: 12px var(--mono)}
+[aria-current] .num {color: var(--green); font-weight: 700}
+.date, .spec {flex: none; gap: 7px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums}
+.lead, .target {background: white; border: 1px solid var(--border); box-shadow: 0 2px 3px #0c282706}
+.lead {overflow: hidden; border-radius: 18px}
+.hero {position: relative; isolation: isolate; display: grid; grid-template-columns: 1.05fr 1fr; align-items: center; background: #0b3531; padding: 33px 41px 36px; color: #fff; gap: 18px}
+.hero:before {
+  content: ""; position: absolute; inset: 0; z-index: -1;
+  background-image: radial-gradient(#b4f5c638 1px, transparent 1.2px);
+  background-size: 15px 15px;
+  mask-image: linear-gradient(90deg, transparent 29%, black 80%);
+}
+.story, .plot, .source, .source span, .target {min-width: 0}
+.story {animation: arrive .25s ease-out}
+.overline {display: flex; gap: 10px; align-items: center; font: 600 12px/1.4 var(--mono); color: var(--lime); letter-spacing: 1.5px}
+.overline i {display: inline-block; width: 9px; height: 9px; background: currentColor}
+h1 {margin-block: 16px 14px; font-size: clamp(38px, 4.3vw, 57px); line-height: 1.015; font-weight: 640; letter-spacing: -.055em; overflow-wrap: anywhere}
+h1 span {color: var(--lime)}
+.story p {color: #d9e7e1; max-width: 460px; text-wrap: pretty; font-size: 16px; line-height: 1.4}
+.yanked h1 span, .yanked .overline {color: #ffd67b}
+.plot {display: flex; align-items: center; justify-content: center}
+.map {width: 100%; max-width: 510px; display: block; overflow: visible}
+.map text {font: 13px var(--mono); fill: #f7fbf8}
+.map .trunk, .map .route {fill: none; stroke-width: 2; stroke: #a4d4bd}
+.map .route {stroke: currentColor; stroke-dasharray: 240; stroke-dashoffset: 0; animation: draw .65s ease-out}
+.map .node circle {stroke: #9abbaf; stroke-width: 1.8; fill: #1b4e46}
+.map .node path {fill: none; stroke: white; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round}
+.map .node.center circle {fill: var(--lime); stroke: var(--lime)}
+.map .node.withdrawn circle {fill: #ffd67b; stroke: #ffd67b}
+.map .node.center path {stroke: #16352e}
+.map .wire.pass {color: var(--lime)}
+.map .wire.fail {color: #ff9f8e}
+.map .wire.warn {color: #ffd572}
+.map .endpoint {fill: #0b3531; stroke: currentColor; stroke-width: 1.5}
+.map .wire text {font-size: 13.5px; font-weight: 600; fill: currentColor}
+.diff {width: 94%; border: 1px solid #71908b; border-radius: 12px; background: #062523; padding: 0 0 14px; overflow: hidden; font: 16px/1.8 var(--mono)}
+.diff-heading {font: 600 14px var(--sans); gap: 9px; padding: 16px 20px; color: #f0f6f2}
+.diff-heading b {color: var(--lime); margin-left: auto; font: 11px var(--mono); letter-spacing: .08em}
+.minus, .plus {overflow-wrap: anywhere; padding: 4px 18px}
+.minus {color: #ffbba9; background: #502e2b}
+.plus {color: var(--lime); background: #1e4a33}
+.diff span {display: inline-block; min-width: 31px; color: #e1e9e6ab; font-size: 14px}
+.chain {display: flex; align-items: stretch; padding: 0 6px}
+.source {flex: 1; flex-wrap: nowrap; gap: 11px; justify-content: flex-start; padding: 19px 24px; position: relative}
+.source + .source:before {content: ""; position: absolute; left: 0; height: 34px; width: 1px; background: var(--border)}
+.source > .icon:first-child {width: 21px; height: 21px; color: var(--green)}
+.source > .icon:last-child {height: 15px; width: 15px; color: #6c7e79; margin-left: auto}
+.source small, .source strong {display: block}
+.source small {font-size: 13px; margin-bottom: 3px; color: var(--muted)}
+.source strong {font: 600 14px/1.4 var(--mono); letter-spacing: -.35px; overflow-wrap: anywhere}
+a.source:hover {background: #f1f8ed}
+.source:focus-visible {outline-offset: -4px}
+.results {margin-top: 31px}
+.results-head {flex-wrap: wrap; gap: 10px; margin-bottom: 15px}
+h2, h3, h4 {line-height: 1.23; font-weight: 660}
+h2 {letter-spacing: -.035em; font-size: 26px}
+h3 {letter-spacing: -.025em; font-size: 22px}
+h4 {font-size: 15px; margin-bottom: 9px}
+.spec b {color: #889691}
+.cards {display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); align-items: start; gap: 18px}
+.cards.single {grid-template-columns: minmax(0,1fr)}
+.target {border-radius: 14px; overflow: hidden}
+.target-main {padding: 21px 24px 18px}
+.card-top {gap: 12px; flex-wrap: wrap; margin-bottom: 12px}
+.target p, .notes p {font-size: 16px; color: #3f5551; overflow-wrap: anywhere}
+.target p code, .recheck code, .limits code, .notes code {border-radius: 4px; font-size: 13px; padding: 2px 5px; background: #f0f3ef; color: var(--ink)}
+.badge {display: inline-flex; gap: 6px; align-items: center; font-weight: 650; font-size: 14px; border-radius: 20px; padding: 4px 11px 4px 8px}
+.badge .icon {stroke-width: 2.7}
+.badge.pass {color: #006345; background: #ddf6e7}
+.badge.fail {color: #a33120; background: #ffebe6}
+.badge.warn {color: #764500; background: #ffefc2}
+.recheck, .limits {display: flex; align-items: center; flex-wrap: wrap; gap: 8px 14px; font-size: 15px; color: var(--muted)}
+.recheck {margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); justify-content: space-between}
+.limits {margin-bottom: 13px; overflow-wrap: anywhere}
+.limits code {background: #e7ece6}
+details summary {list-style: none; display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600}
+summary::-webkit-details-marker {display: none}
+.target summary {border-top: 1px solid #e0e5de; padding: 14px 24px; color: var(--green); justify-content: space-between}
+.target summary:hover {background: #f4f8f2}
+.target summary span {display: inline-flex; align-items: center; gap: 9px}
+summary:focus-visible {outline-offset: -3px}
+summary > svg {transition: transform .2s}
+details[open] summary > svg {transform: rotate(180deg)}
+.detail-body {padding: 4px 24px 22px}
+.pins {font: 13px/1.45 var(--mono); margin-bottom: 15px}
+.pins div {display: flex; gap: 10px; justify-content: space-between; border-top: 1px solid #e6ebe6; padding: 7px 0; overflow-wrap: anywhere}
+.pins dd {color: var(--green); text-align: right}
+.command {border-radius: 9px; background: #112f2c; color: #eff6f4; margin-top: 10px; padding: 9px 15px 15px}
+.command > div {display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; color: #c1d8d2; font-size: 14px}
+.command button {color: var(--lime); font-size: 14px; min-height: 30px; padding-inline: 5px}
+.command button:hover {color: white}
+pre {white-space: pre-wrap; font-size: 14px; user-select: all}
+.disclaimer {display: flex; gap: 8px; align-items: flex-start; color: var(--muted); margin: 16px 0 23px; font-size: 14px}
+.disclaimer .icon {margin-top: .15em}
+.foot-tools {align-items: flex-start; gap: 18px; border-block: 1px solid var(--border); padding-block: 4px}
+.foot-tools button, .notes summary {font-size: 15px; color: var(--green); font-weight: 600; min-height: 44px; flex-shrink: 0}
+.notes {min-width: 0}
+.notes .detail-body {padding: 4px 0 20px}
+.notes p {font-size: 15px; margin: 6px 0}
+.notes a, footer a, footer button, .modal-links a {font-weight: 600; font-size: 14px; color: var(--green)}
+.notes a {margin: 9px 15px 0 0}
+footer {font-size: 14px; line-height: 1.6; gap: 14px; color: var(--muted); padding: 21px 0 31px}
+footer div {gap: 20px; white-space: nowrap}
+footer div a:hover, .notes a:hover, footer button:hover, .modal-links a:hover, .foot-tools button:hover {text-decoration: underline}
+
+dialog {background: white; color: var(--ink); width: min(620px, calc(100% - 28px)); max-height: 90dvh; padding: 0; border: 1px solid #cedad0; border-radius: 17px; box-shadow: 0 28px 70px #0b353140}
+dialog[open] {animation: arrive .2s ease-out}
+dialog::backdrop {background: #051f1db8; backdrop-filter: blur(2px)}
+body:has(dialog[open]) {overflow: hidden}
+.modal-head {padding: 17px 24px; border-bottom: 1px solid var(--border)}
+.modal-head button {border-radius: 9px; width: 36px; height: 36px; background: #edf1eb}
+.fields {padding: 20px 24px 22px}
+.fields p, #hint {font-size: 15px; color: var(--muted); display: block}
+.fields > p:first-child {margin-bottom: 20px}
+.fields label, .fields legend {font-weight: 600; font-size: 15px; padding: 0}
+#target, #limit, select {border-radius: 7px; padding: 9px; background: #fafbf9; border: 1px solid #aebcb4; min-width: 0}
+#target, #limit {display: block; margin: 6px 0; width: 100%; font: 15px/1.45 var(--mono)}
+#hint {font: 13px var(--mono); overflow-wrap: anywhere}
+fieldset {border: 0; padding: 0; min-inline-size: 0; margin-top: 19px}
+.pick {display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px}
+.pick label {position: relative; cursor: pointer}
+.pick span {display: block; font: 14px var(--mono); border: 1px solid #c5cfc6; border-radius: 6px; padding: 9px 8px}
+.pick input {position: absolute; inset: 0; margin: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%}
+.pick input:checked + span {color: var(--lime); background: var(--ink); border-color: var(--ink)}
+.pick input:focus-visible + span {outline: 3px solid #047cbe; outline-offset: 2px}
+.options {margin-block: 20px; flex-wrap: wrap; gap: 11px 26px}
+.options label {display: flex; gap: 8px; align-items: center; cursor: pointer}
+.options input {accent-color: var(--green); width: 19px; height: 19px; margin: 0}
+#guidance {font-size: 14px; padding-block: 12px 17px}
+.modal-links {gap: 10px 17px; flex-wrap: wrap}
+#notice {position: fixed; z-index: 5; bottom: 16px; left: 50%; transform: translate(-50%, 15px); opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; background: var(--ink); color: #fff; border-radius: 10px; padding: 12px 16px; font-size: 14px}
+#notice.visible {opacity: 1; transform: translate(-50%, 0)}
+:lang(zh) h1 {letter-spacing: -.025em; line-height: 1.14; font-size: clamp(34px, 4vw, 51px)}
+:lang(zh) h2 {font-size: 23px}
+:lang(zh) .story p, :lang(zh) .target p {font-size: 15px; line-height: 1.65}
+@keyframes arrive {from {opacity: 0; transform: translateY(5px)}}
+@keyframes draw {from {stroke-dashoffset: 240}}
+@media (max-width: 1100px) {
+  .wrap {width: calc(100% - 60px)}
+  .source {padding-inline: 16px; gap: 8px}
+  .source strong {font-size: 13px}
+  .story p {font-size: 15px}
+  .hero {padding: 30px}
+  .chooser {flex-wrap: wrap}
+  nav a {padding-inline: 11px}
+  .card-top {margin-bottom: 9px}
+}
+@media (max-width: 910px) {
+  .date {font-size: 13px}
+  .chooser {margin-block: 17px}
+  .chain {display: grid; grid-template-columns: repeat(2, minmax(0,1fr))}
+  .source:nth-child(3):before {display: none}
+  .source {padding: 13px 19px}
+  .source:nth-child(n+3) {border-top: 1px solid var(--border)}
+  .hero {grid-template-columns: .95fr 1.05fr; padding: 28px 22px}
+  .target-main {padding: 18px}
+  .target summary {padding: 13px 18px}
+  .target p {font-size: 15px}
+  .cards {gap: 13px}
+  .diff {width: 100%}
+  .diff-heading {padding: 13px}
+  footer {flex-wrap: wrap}
+}
+@media (max-width: 740px) {
+  .wrap {width: calc(100% - 34px)}
+  .bar {min-height: 62px}
+  .brand {font-size: 22px; gap: 7px; letter-spacing: -.9px}
+  .logo {width: 32px; height: 32px}
+  .actions {gap: 17px; font-size: 14px}
+  .primary {min-height: 38px; padding-inline: 12px}
+  .actions .link-button {font-size: 13px}
+  .version {display: none}
+  .chooser {gap: 9px; margin-block: 12px 14px}
+  nav {width: 100%; gap: 3px}
+  nav a {padding: 0 10px; font-size: 14px; gap: 6px; min-height: 39px}
+  .date {margin-inline: 3px}
+  .hero {grid-template-columns: 1fr; padding: 24px 22px; gap: 15px}
+  .hero:before {mask-image: linear-gradient(0deg, black, transparent 68%)}
+  .lead {border-radius: 14px}
+  .story p {max-width: none}
+  h1 {font-size: clamp(34px, 7.9vw, 44px); margin-block: 11px}
+  .map {max-width: 390px}
+  .source {padding: 13px; gap: 7px}
+  .chain {padding-inline: 0}
+  .source small {margin: 0}
+  .source > .icon:first-child {width: 17px; height: 17px}
+  .source > .icon:last-child {width: 13px; height: 13px}
+  .cards {grid-template-columns: minmax(0,1fr)}
+  .results {margin-top: 23px}
+  h2, :lang(zh) h2 {font-size: 22px}
+  h3 {font-size: 20px}
+  .spec {font-size: 13px; gap: 6px}
+  .results-head {gap: 6px; margin-bottom: 12px}
+  .diff {font-size: 14px}
+  .detail-body {padding-inline: 18px}
+  .disclaimer {margin-bottom: 17px}
+}
+@media (max-width: 560px) {
+  .actions .repo-link, .actions .link-button .icon {display: none}
+  .actions {gap: 12px}
+  .primary {gap: 5px; font-size: 13px; padding: 0 10px}
+  .modal-head, .fields {padding: 15px 17px}
+  .options {flex-direction: column; align-items: flex-start}
+  #target, #limit {font-size: 16px}
+  .source > .icon:first-child {display: none}
+  .source strong {font-size: 12.5px; letter-spacing: -.35px}
+  .foot-tools button, .notes summary {font-size: 14px}
+  .foot-tools {gap: 9px}
+  .foot-tools:has(details[open]) {display: block}
+  .chooser nav {display: grid; grid-template-columns: .86fr 1fr 1.19fr}
+  .chooser nav a {font-size: 13.5px; line-height: 1.21; padding: 5px; height: 100%; align-items: center; text-align: center; white-space: normal}
+  .chooser nav .num {display: none}
+  .chooser nav:has(a:only-child) {grid-template-columns: 1fr}
+  .chooser nav:has(a:nth-child(2):last-child) {grid-template-columns: 1fr 1fr}
+  .diff-heading {font-size: 13px; gap: 6px}
+  .diff-heading b {font-size: 10px}
+  .overline {font-size: 11px}
+  .map .wire text, .map text {font-size: 15px}
+}
+@media (max-width: 385px) {
+  .wrap {width: calc(100% - 22px)}
+  .primary .icon {display: none}
+  .brand {font-size: 20px}
+  .actions {gap: 9px}
+  .hero {padding: 20px 16px}
+  .target-main, .target summary {padding-inline: 15px}
+  .source {padding: 10px}
+  .source strong {font-size: 12px}
+  .source > .icon:last-child {display: none}
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *:before, *:after {animation: none !important; transition: none !important}
+}
+@media print {
+  @page {margin: 13mm}
+  * {print-color-adjust: exact; animation: none !important}
+  body {background: white}
+  .wrap {width: 100%}
+  .bar {min-height: 54px}
+  .actions, nav, footer, .foot-tools button, .command button, .target summary {display: none}
+  .lead, .target, .command {break-inside: avoid}
+  details:not([open]) > *:not(summary) {display: block}
+  .hero {grid-template-columns: 1fr 1fr; padding: 22px}
+  h1 {font-size: 32px}
+  .cards {grid-template-columns: 1fr}
+}
+
+#limit {margin-bottom: 15px}
+.cards:not(:has(details[open])) {align-items: stretch}
+.target {display: flex; flex-direction: column}
+.target-main {flex-grow: 1}
+nav a {overflow-wrap: anywhere}
+:lang(zh) .card-top h3 {letter-spacing: 0}
+@media (max-width: 560px) {
+  .options {flex-direction: row; align-items: center; gap: 12px}
+  .options label {display: grid; gap: 4px; flex: 1; min-width: 0}
+  .options select {width: 100%; font-size: 14px}
+  .chooser nav {grid-template-columns: .83fr 1.08fr 1fr}
+}

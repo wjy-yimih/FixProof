@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#0b3531">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-{{JS_HASH}}'; style-src 'sha256-{{CSS_HASH}}'; img-src data:; base-uri 'none'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="description" content="Follow a Python fix from a GitHub merge to PyPI, compare real uv results and review a verified dependency edit.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%230b3531'/%3E%3Cpath d='M8 20l8 8 16-17' fill='none' stroke='%23c6fa68' stroke-width='5'/%3E%3C/svg%3E">
+<title>FixProof · Python compatibility report</title>
+<style>{{CSS_SOURCE}}</style>
+</head>
+<body>
+<noscript>
+  <h1>FixProof</h1>
+  {{FALLBACK}}
+  <p>These are recorded dependency checks. Enable JavaScript to inspect the full evidence and commands.</p>
+</noscript>
+<div id="app"></div>
+<dialog id="builder" aria-labelledby="builder-title"></dialog>
+<div id="notice" role="status" aria-live="polite"></div>
+<script type="application/json" id="reports">{{REPORT_DATA}}</script>
+<script>{{JS_SOURCE}}</script>
+</body>
+</html>

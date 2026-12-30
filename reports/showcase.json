@@ -1,0 +1,288 @@
+{
+  "version": "0.3.0",
+  "uv": "0.13.15",
+  "captured": "2026-12-29T07:21:12+00:00",
+  "examples": true,
+  "reports": [
+    {
+      "query": {
+        "package": "requests",
+        "spec": "requests",
+        "pythons": [
+          "3.9",
+          "3.11"
+        ],
+        "limits": [],
+        "repo": "psf/requests",
+        "ref": "7328",
+        "kind": "pr",
+        "platform": "x86_64-unknown-linux-gnu",
+        "limit_followup": false
+      },
+      "evidence": {
+        "version": "2.34.0",
+        "sha": "ef439eb779c1eba7cbdeeeb302b11e1e061b4b7d",
+        "tag": "v2.34.0",
+        "requires_python": ">=3.10",
+        "urls": {
+          "PyPI": "https://pypi.org/pypi/requests/2.34.0/json",
+          "PR": "https://github.com/psf/requests/pull/7328",
+          "Releases": "https://github.com/psf/requests/releases",
+          "Ancestry": "https://github.com/psf/requests/compare/ef439eb779c1eba7cbdeeeb302b11e1e061b4b7d...v2.34.0",
+          "Tag": "https://github.com/psf/requests/releases/tag/v2.34.0"
+        },
+        "notes": [
+          "Stable GitHub releases by publication time. Ancestry cannot rule out a cherry-pick, backport or later revert.",
+          "Tag and PyPI version matched. Artifact provenance has not been independently audited."
+        ],
+        "source_only": false,
+        "yanked": false
+      },
+      "checks": [
+        {
+          "python": "3.9",
+          "status": "PYTHON_INCOMPATIBLE",
+          "reason": "Requires-Python >=3.10 excludes 3.9.",
+          "advice": "Use a supported interpreter (>=3.10) and repeat the check.",
+          "pins": {},
+          "command": "printf '%s\\n' requests==2.34.0 | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.9 --python-platform x86_64-unknown-linux-gnu -",
+          "solve_ms": 0,
+          "repair": "",
+          "repair_verified": false,
+          "change": null
+        },
+        {
+          "python": "3.11",
+          "status": "SOLVED",
+          "reason": "uv resolved the pinned target and constraints.",
+          "advice": "Keep these constraints. Test the project before shipping.",
+          "pins": {
+            "certifi": "2026.11.20",
+            "charset-normalizer": "3.5.3",
+            "idna": "3.22",
+            "requests": "2.34.0",
+            "urllib3": "2.8.1"
+          },
+          "command": "printf '%s\\n' requests==2.34.0 | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.11 --python-platform x86_64-unknown-linux-gnu -",
+          "solve_ms": 2391,
+          "repair": "",
+          "repair_verified": false,
+          "change": null
+        }
+      ],
+      "elapsed_ms": 12875,
+      "platform": "x86_64-unknown-linux-gnu",
+      "plan": null
+    },
+    {
+      "query": {
+        "package": "requests",
+        "spec": "requests",
+        "pythons": [
+          "3.11",
+          "3.12"
+        ],
+        "limits": [
+          "urllib3<1.20",
+          "idna>=3"
+        ],
+        "repo": "psf/requests",
+        "ref": "7328",
+        "kind": "pr",
+        "platform": "x86_64-unknown-linux-gnu",
+        "limit_followup": false
+      },
+      "evidence": {
+        "version": "2.34.0",
+        "sha": "ef439eb779c1eba7cbdeeeb302b11e1e061b4b7d",
+        "tag": "v2.34.0",
+        "requires_python": ">=3.10",
+        "urls": {
+          "PyPI": "https://pypi.org/pypi/requests/2.34.0/json",
+          "PR": "https://github.com/psf/requests/pull/7328",
+          "Releases": "https://github.com/psf/requests/releases",
+          "Ancestry": "https://github.com/psf/requests/compare/ef439eb779c1eba7cbdeeeb302b11e1e061b4b7d...v2.34.0",
+          "Tag": "https://github.com/psf/requests/releases/tag/v2.34.0"
+        },
+        "notes": [
+          "Stable GitHub releases by publication time. Ancestry cannot rule out a cherry-pick, backport or later revert.",
+          "Tag and PyPI version matched. Artifact provenance has not been independently audited.",
+          "Public metadata reused for at most 120 seconds. Resolver rerun."
+        ],
+        "source_only": false,
+        "yanked": false
+      },
+      "checks": [
+        {
+          "python": "3.11",
+          "status": "CONFLICT",
+          "reason": "urllib3<1.20 conflicts with urllib3<3,>=1.26.",
+          "advice": "Replace urllib3<1.20 with urllib3<1.27. Recheck passed for this change only.",
+          "pins": {},
+          "command": "printf '%s\\n' requests==2.34.0 'urllib3<1.20' 'idna>=3' | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.11 --python-platform x86_64-unknown-linux-gnu -",
+          "solve_ms": 438,
+          "repair": "printf '%s\\n' requests==2.34.0 'urllib3<1.27' 'idna>=3' | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.11 --python-platform x86_64-unknown-linux-gnu -",
+          "repair_verified": true,
+          "change": {
+            "before": "urllib3<1.20",
+            "after": "urllib3<1.27",
+            "required": "urllib3<3,>=1.26",
+            "pins": {
+              "certifi": "2026.11.20",
+              "charset-normalizer": "3.5.3",
+              "idna": "3.22",
+              "requests": "2.34.0",
+              "urllib3": "1.26.20"
+            }
+          }
+        },
+        {
+          "python": "3.12",
+          "status": "CONFLICT",
+          "reason": "urllib3<1.20 conflicts with urllib3<3,>=1.26.",
+          "advice": "Replace urllib3<1.20 with urllib3<1.27. Recheck passed for this change only.",
+          "pins": {},
+          "command": "printf '%s\\n' requests==2.34.0 'urllib3<1.20' 'idna>=3' | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.12 --python-platform x86_64-unknown-linux-gnu -",
+          "solve_ms": 672,
+          "repair": "printf '%s\\n' requests==2.34.0 'urllib3<1.27' 'idna>=3' | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.12 --python-platform x86_64-unknown-linux-gnu -",
+          "repair_verified": true,
+          "change": {
+            "before": "urllib3<1.20",
+            "after": "urllib3<1.27",
+            "required": "urllib3<3,>=1.26",
+            "pins": {
+              "certifi": "2026.11.20",
+              "charset-normalizer": "3.5.3",
+              "idna": "3.22",
+              "requests": "2.34.0",
+              "urllib3": "1.26.20"
+            }
+          }
+        }
+      ],
+      "elapsed_ms": 984,
+      "platform": "x86_64-unknown-linux-gnu",
+      "plan": {
+        "state": "VERIFIED",
+        "summary": "The revised file resolved on every requested Python version. Review before applying.",
+        "original_target": "requests==2.34.0",
+        "entries": 3,
+        "edits": [
+          {
+            "line": 3,
+            "before": "urllib3<1.20",
+            "after": "urllib3<1.27"
+          }
+        ],
+        "rechecks": [
+          {
+            "python": "3.11",
+            "status": "SOLVED",
+            "reason": "uv resolved the pinned target and constraints.",
+            "advice": "Keep these constraints. Test the project before shipping.",
+            "pins": {
+              "certifi": "2026.11.20",
+              "charset-normalizer": "3.5.3",
+              "idna": "3.22",
+              "requests": "2.34.0",
+              "urllib3": "1.26.20"
+            },
+            "command": "printf '%s\\n' requests==2.34.0 'urllib3<1.27' 'idna>=3' | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.11 --python-platform x86_64-unknown-linux-gnu -",
+            "solve_ms": 171,
+            "repair": "",
+            "repair_verified": false,
+            "change": null
+          },
+          {
+            "python": "3.12",
+            "status": "SOLVED",
+            "reason": "uv resolved the pinned target and constraints.",
+            "advice": "Keep these constraints. Test the project before shipping.",
+            "pins": {
+              "certifi": "2026.11.20",
+              "charset-normalizer": "3.5.3",
+              "idna": "3.22",
+              "requests": "2.34.0",
+              "urllib3": "1.26.20"
+            },
+            "command": "printf '%s\\n' requests==2.34.0 'urllib3<1.27' 'idna>=3' | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.12 --python-platform x86_64-unknown-linux-gnu -",
+            "solve_ms": 281,
+            "repair": "",
+            "repair_verified": false,
+            "change": null
+          }
+        ]
+      }
+    },
+    {
+      "query": {
+        "package": "requests",
+        "spec": "requests==2.32.0",
+        "pythons": [
+          "3.11",
+          "3.12"
+        ],
+        "limits": [],
+        "repo": "",
+        "ref": "",
+        "kind": "package",
+        "platform": "x86_64-unknown-linux-gnu",
+        "limit_followup": false
+      },
+      "evidence": {
+        "version": "2.32.0",
+        "sha": "",
+        "tag": "",
+        "requires_python": ">=3.8",
+        "urls": {
+          "PyPI": "https://pypi.org/pypi/requests/2.32.0/json",
+          "Release notice": "https://pypi.org/project/requests/2.32.0/"
+        },
+        "notes": [],
+        "source_only": false,
+        "yanked": true
+      },
+      "checks": [
+        {
+          "python": "3.11",
+          "status": "SOLVED",
+          "reason": "uv resolved the pinned target and constraints.",
+          "advice": "Use a non-yanked release for new deployments.",
+          "pins": {
+            "certifi": "2026.11.20",
+            "charset-normalizer": "3.5.3",
+            "idna": "3.22",
+            "requests": "2.32.0",
+            "urllib3": "2.8.1"
+          },
+          "command": "printf '%s\\n' requests==2.32.0 | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.11 --python-platform x86_64-unknown-linux-gnu -",
+          "solve_ms": 188,
+          "repair": "",
+          "repair_verified": false,
+          "change": null
+        },
+        {
+          "python": "3.12",
+          "status": "SOLVED",
+          "reason": "uv resolved the pinned target and constraints.",
+          "advice": "Use a non-yanked release for new deployments.",
+          "pins": {
+            "certifi": "2026.11.20",
+            "charset-normalizer": "3.5.3",
+            "idna": "3.22",
+            "requests": "2.32.0",
+            "urllib3": "2.8.1"
+          },
+          "command": "printf '%s\\n' requests==2.32.0 | uv pip compile --no-config --no-python-downloads --no-build --no-sources --index-url https://pypi.org/simple --no-header --no-annotate --python-version 3.12 --python-platform x86_64-unknown-linux-gnu -",
+          "solve_ms": 281,
+          "repair": "",
+          "repair_verified": false,
+          "change": null
+        }
+      ],
+      "elapsed_ms": 6438,
+      "platform": "x86_64-unknown-linux-gnu",
+      "plan": null
+    }
+  ]
+}
