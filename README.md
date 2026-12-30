@@ -1,6 +1,8 @@
 # FixProof
 ![tag:innovationlab](https://img.shields.io/badge/innovationlab-3D8BD3)
 ![tag:hackathon](https://img.shields.io/badge/hackathon-5F43F1)
+[![CI](https://github.com/wjy-yimih/FixProof/actions/workflows/ci.yml/badge.svg)](https://github.com/wjy-yimih/FixProof/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-059669.svg)](LICENSE)
 
 Which PyPI release contains a GitHub fix, and will its dependencies resolve on your Python version? FixProof traces the merge, checks the package metadata and runs uv for each target. You can try it with a public PR or just two lines from your requirements file.
 
