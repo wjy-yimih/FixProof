@@ -4,7 +4,7 @@
 [![CI](https://github.com/wjy-yimih/FixProof/actions/workflows/ci.yml/badge.svg)](https://github.com/wjy-yimih/FixProof/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-059669.svg)](LICENSE)
 
-[中文说明](README.zh-CN.md) · [Interactive report](https://wjy-yimih.github.io/FixProof/) · [Release notes](https://github.com/wjy-yimih/FixProof/releases/tag/v0.3.0) · [Iteration log](ITERATION_LOG.md)
+[中文说明](README.zh-CN.md) · [Interactive report](https://wjy-yimih.github.io/FixProof/) · [Release notes](https://github.com/wjy-yimih/FixProof/releases/tag/v0.3.1) · [Iteration log](ITERATION_LOG.md)
 
 **Which release contains a fix, and can your project resolve it?** Give FixProof a GitHub pull request, commit or PyPI target. It checks the release history and package metadata, runs uv for each Python version and can produce a reviewable `requirements.txt` patch.
 
@@ -27,7 +27,7 @@ These are [recorded results](reports/showcase.json). A solve tests dependency co
 With [uv](https://docs.astral.sh/uv/getting-started/installation/) and Git, paste this into PowerShell or a POSIX shell. It runs the tagged CLI in a tool environment and writes a self-contained report to the current directory.
 
 ```sh
-uvx --python 3.11 --from git+https://github.com/wjy-yimih/FixProof.git@v0.3.0 fixproof 'psf/requests#7328 Python 3.9 and 3.11' --html fixproof-report.html
+uvx --python 3.11 --from git+https://github.com/wjy-yimih/FixProof.git@v0.3.1 fixproof 'psf/requests#7328 Python 3.9 and 3.11' --html fixproof-report.html
 ```
 
 Open `fixproof-report.html` locally. The viewer also works offline. New checks need network access. The CLI needs Python 3.11 or newer to run, independently of the target versions being checked.
@@ -59,11 +59,11 @@ The original file is untouched. The second command only checks whether Git could
 For your own project, replace `examples/requirements.txt` with its file path. You can also read a public GitHub file directly.
 
 ```sh
-fixproof 'requests==2.34.0 Python 3.11 and 3.12' -r https://github.com/wjy-yimih/FixProof/blob/v0.3.0/examples/requirements.txt --json
+fixproof 'requests==2.34.0 Python 3.11 and 3.12' -r https://github.com/wjy-yimih/FixProof/blob/v0.3.1/examples/requirements.txt --json
 ```
 
 - The **target** must have its own line in a UTF-8 `.txt` or `.in` file. FixProof checks the requested target against every other line. It can pin that target and change at most one conflicting direct dependency. It only exports a patch after solving the revised file again on every requested interpreter.
-- Use at most **50 plain public PyPI requirements** and 64 KiB. Blank lines and comments are supported. Extras, markers, direct URLs, local paths, options, includes, hashes, duplicate names and continuations are rejected. For public GitHub blob links use a simple branch, tag or commit SHA. Remote files are fetched anonymously.
+- Use at most **50 plain public PyPI requirements** and 64 KiB. Blank lines and comments are supported. Extras, markers, direct URLs, local paths, options, includes, hashes, duplicate names and continuations are rejected. For public GitHub blob links use a simple branch, tag or commit SHA. Remote files are fetched anonymously. FixProof allows 15 seconds for public input retrieval, including TLS setup. A transient error or a five-second primary read deadline triggers one attempt through GitHub's Contents API. The verification budget starts after the file is read.
 - A patch is relative to the input file's **basename**. For a nested path use `git apply --check --directory=DIR` from the repository root. Review edits and test the application before applying. Existing report and patch files are never overwritten.
 - Use **public dependencies only**. Package names reach the public registries. Saved HTML and JSON include package names, pins, evidence and recheck commands. A patch may include comments near an edit. Inspect artifacts before sharing them.
 

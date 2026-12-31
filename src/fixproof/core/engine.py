@@ -6,6 +6,7 @@ from copy import deepcopy
 import httpx
 
 from .evidence import Stop, lookup, parallel
+from .network import public_client
 from .solver import solve
 from .types import UNKNOWN, Check, Evidence, Report, Status
 
@@ -30,14 +31,7 @@ async def metadata(q, ev):
         clone = deepcopy(saved[1])
         clone.notes.append("Public metadata reused for at most 120 seconds. Resolver rerun.")
         return clone, saved[2]
-    # TLS roots and OS proxy discovery may block the Windows event loop.
-    client = await asyncio.to_thread(
-        httpx.AsyncClient,
-        timeout=httpx.Timeout(6.0, connect=4.0),
-        follow_redirects=False,
-        headers={"User-Agent": "FixProof (public compatibility check)"},
-    )
-    async with client:
+    async with await public_client() as client:
         deps = await lookup(client, q, ev)
     _public[key] = (time.monotonic(), deepcopy(ev), deps)
     _public.move_to_end(key)

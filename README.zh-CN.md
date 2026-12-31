@@ -1,6 +1,6 @@
 # FixProof
 
-[English](README.md) · [免登录看真实报告](https://wjy-yimih.github.io/FixProof/#zh/trace) · [下载 v0.3.0](https://github.com/wjy-yimih/FixProof/releases/tag/v0.3.0) · [迭代记录](ITERATION_LOG.md)
+[English](README.md) · [免登录看真实报告](https://wjy-yimih.github.io/FixProof/#zh/trace) · [下载 v0.3.1](https://github.com/wjy-yimih/FixProof/releases/tag/v0.3.1) · [迭代记录](ITERATION_LOG.md)
 
 **GitHub 上已经合并了修复，应该升级到哪个 PyPI 版本？项目里的其他依赖会不会冲突？**
 
@@ -21,7 +21,7 @@ FixProof 查找最早包含该提交的稳定版，核对 PyPI 的包名与 Pyth
 准备好 [uv](https://docs.astral.sh/uv/getting-started/installation/) 和 Git 后，在 PowerShell、Bash 或 zsh 运行下面一行。
 
 ```sh
-uvx --python 3.11 --from git+https://github.com/wjy-yimih/FixProof.git@v0.3.0 fixproof 'psf/requests#7328 Python 3.9 and 3.11' --html fixproof-report.html
+uvx --python 3.11 --from git+https://github.com/wjy-yimih/FixProof.git@v0.3.1 fixproof 'psf/requests#7328 Python 3.9 and 3.11' --html fixproof-report.html
 ```
 
 打开当前目录下的 `fixproof-report.html`，点击右上角「中文」。新核查要联网，生成的报告可以离线查看。无需登录 ASI:One 或填写大模型密钥。
@@ -47,10 +47,10 @@ git apply --check --directory=examples fixproof-change.patch
 
 第一条命令会在所有目标环境复核通过后写出补丁。第二条只检查补丁能否应用。两条都不修改原文件。报告和补丁都需要使用未占用的输出文件名。
 
-检查自己的项目时，把 `-r` 后面的路径换成自己的文件。也可以直接用公开的 GitHub 文件链接。
+检查自己的项目时，把 `-r` 后面的路径换成自己的文件。也可以直接用公开的 GitHub 文件链接。读取公开文件有独立的 15 秒时限。首选入口在 5 秒内没有完成读取，或出现临时网络错误时，会通过 GitHub 文件内容接口再尝试一次。读取成功后才开始计算依赖核查的时限。
 
 ```sh
-fixproof 'requests==2.34.0 Python 3.11 and 3.12' -r https://github.com/wjy-yimih/FixProof/blob/v0.3.0/examples/requirements.txt --json
+fixproof 'requests==2.34.0 Python 3.11 and 3.12' -r https://github.com/wjy-yimih/FixProof/blob/v0.3.1/examples/requirements.txt --json
 ```
 
 - 目标包必须在文件里单独占一行。工具先按请求选定目标版本，保留其余依赖，再尝试固定目标版本和调整至多一条冲突限制。每个环境都要复核整份新文件，才会写出补丁。

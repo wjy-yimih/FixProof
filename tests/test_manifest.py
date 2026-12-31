@@ -109,9 +109,10 @@ def test_remote_files_fail_closed(source):
 
 
 def test_remote_only_uses_raw_public_host():
-    name, url = public_source("https://github.com/a/b/blob/v1.0/examples/requirements.txt")
+    name, url, api = public_source("https://github.com/a/b/blob/v1.0/examples/requirements.txt")
     assert name == "requirements.txt"
     assert url == "https://raw.githubusercontent.com/a/b/v1.0/examples/requirements.txt"
+    assert api == "https://api.github.com/repos/a/b/contents/examples/requirements.txt?ref=v1.0"
 
 
 async def test_local_file_read_and_output_protection(tmp_path):

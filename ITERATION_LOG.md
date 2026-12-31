@@ -11,6 +11,7 @@
 | `v0.1.4` | First-time visitors may send only a greeting or a repository link. | Offer three examples, suggest a parseable edit, and invite a follow-up. Count anonymous senders, outcomes, response times and parse misses separately. | [Input and privacy checks](tests/test_guidance.py) · [Local ACP tests](tests/test_acp.py) |
 | `v0.2.0` | A tester could not distinguish a yanked release from a missing version. A second tester found the embedded login confusing. | Check exact pins against the PyPI version endpoint, flag withdrawals, and suggest a comparison without the pin. Put New tab before sign-in. | [Live regression](tests/test_live.py) · [Launch instructions](README.md#try-it-in-one-message) |
 | `v0.3.0` | Readers needed a result before signing in. A suggested change needed proof across the whole input file. | Add a bilingual no-login report, offline HTML export, file checks, a verified patch and explicit CI exit codes. | [Saved runs](reports/showcase.json) · [Planner tests](tests/test_planner_live.py) · [Browser checks](scripts/check_viewer.py) |
+| `v0.3.1` | Loading trusted certificate roots on Windows consumed most of the public file deadline. | Reuse verified TLS roots, isolate client state and allow one bounded fallback to the GitHub Contents API. | [TLS and fallback tests](tests/test_public_file.py) · [Updated recorded runs](reports/showcase.json) |
 
 ## Public retest · 2026-12-13
 

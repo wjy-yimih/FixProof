@@ -4,6 +4,7 @@ Only the normalized dependencies go to the resolver. Keep comments, whitespace,
 file location and original bytes outside the report and out of generated commands.
 """
 
+import asyncio
 import difflib
 import re
 import stat
@@ -14,6 +15,7 @@ import httpx
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 
+from .network import public_client
 from .parse import requirement
 from .types import Query
 
@@ -120,7 +122,7 @@ def parse_manifest(filename: str, raw: bytes) -> Manifest:
     return Manifest(filename, lines, entries)
 
 
-def public_source(source: str) -> tuple[str, str]:
+def public_source(source: str) -> tuple[str, str, str]:
     match = GITHUB_FILE.fullmatch(source)
     if (
         not match
@@ -131,28 +133,62 @@ def public_source(source: str) -> tuple[str, str]:
             "Use a public https://github.com/owner/repo/blob/ref/requirements.txt URL."
         )
     url = "https://raw.githubusercontent.com/{repo}/{ref}/{path}".format(**match.groupdict())
-    return match["path"].split("/")[-1], url
+    api = "https://api.github.com/repos/{repo}/contents/{path}?ref={ref}".format(
+        **match.groupdict()
+    )
+    return match["path"].split("/")[-1], url, api
+
+
+def retryable(status: int, headers: httpx.Headers) -> bool:
+    return status in {408, 500, 502, 503, 504} and "retry-after" not in headers
+
+
+async def _read(client: httpx.AsyncClient, url: str) -> bytes:
+    headers = {"Accept-Encoding": "identity"}
+    if url.startswith("https://api.github.com/"):
+        headers["Accept"] = "application/vnd.github.raw+json"
+    # No event credentials, GitHub token, third-party URLs or redirects.
+    async with client.stream("GET", url, headers=headers) as response:
+        if retryable(response.status_code, response.headers):
+            response.raise_for_status()
+        if response.status_code != 200:
+            raise ValueError(f"Public file returned HTTP {response.status_code}. Check the URL.")
+        data = bytearray()
+        async for chunk in response.aiter_raw(8192):
+            data.extend(chunk)
+            if len(data) > MAX_BYTES:
+                raise ValueError("Requirements files are limited to 64 KiB.")
+        return bytes(data)
+
+
+async def fetch_manifest(source: str, *, primary_seconds: float = 5.0) -> Manifest:
+    name, raw, api = public_source(source)
+    try:
+        # One shared budget covers TLS setup, the primary request and one fallback.
+        async with asyncio.timeout(15), await public_client() as client:
+            try:
+                async with asyncio.timeout(primary_seconds):
+                    data = await _read(client, raw)
+            except (
+                TimeoutError,
+                httpx.TimeoutException,
+                httpx.NetworkError,
+                httpx.RemoteProtocolError,
+                httpx.HTTPStatusError,
+            ):
+                data = await _read(client, api)
+    except (TimeoutError, httpx.TimeoutException):
+        raise ValueError("The public file request timed out. Try a local copy.") from None
+    except (httpx.HTTPError, OSError):
+        raise ValueError(
+            "Could not fetch the public requirements file. Try a local copy."
+        ) from None
+    return parse_manifest(name, data)
 
 
 async def load_manifest(source: str) -> Manifest:
     if "://" in source:
-        name, url = public_source(source)
-        # Anonymous GET to one fixed host. No redirects, no GitHub token and no project code.
-        data = bytearray()
-        try:
-            async with httpx.AsyncClient(timeout=6, follow_redirects=False) as client:
-                async with client.stream("GET", url, headers={"Accept-Encoding": "identity"}) as r:
-                    if r.status_code != 200:
-                        raise ValueError(
-                            f"Public file returned HTTP {r.status_code}. Check the URL."
-                        )
-                    async for chunk in r.aiter_raw(8192):
-                        data.extend(chunk)
-                        if len(data) > MAX_BYTES:
-                            raise ValueError("Requirements files are limited to 64 KiB.")
-        except httpx.HTTPError:
-            raise ValueError("Could not fetch the public requirements file.") from None
-        return parse_manifest(name, bytes(data))
+        return await fetch_manifest(source)
     path = Path(source)
     if not FILENAME.fullmatch(path.name) or source.startswith(("//", "\\\\")):
         raise ValueError("Select a local .txt or .in file or a public GitHub blob URL.")

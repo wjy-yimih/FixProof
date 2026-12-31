@@ -354,7 +354,7 @@
       return;
     }
     const query = [target, ...extra].join(" ") + " Python " + versions.join(", ") + " " + platform;
-    const version = /^\d+\.\d+\.\d+$/.test(data.version) ? data.version : "0.3.0";
+    const version = /^\d+\.\d+\.\d+$/.test(data.version) ? data.version : "0.3.1";
     const source = file === "example" ? repo + "/blob/v" + version + "/examples/requirements.txt" : "requirements.txt";
     const command = `uvx --python 3.11 --from git+${repo}.git@v${version} fixproof '${query}'` +
       (file !== "none" ? " -r " + source + " --patch fixproof-change.patch" : "") + " --html fixproof-report.html";

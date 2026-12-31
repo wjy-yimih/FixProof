@@ -68,11 +68,7 @@ async def run(args):
     for text in [args.query, *args.follow_up]:
         q = parse(text, q)
         if args.requirements:
-            try:
-                async with asyncio.timeout(8):
-                    manifest = await load_manifest(args.requirements)
-            except TimeoutError:
-                raise ValueError("The public file request timed out. Try a local copy.") from None
+            manifest = await load_manifest(args.requirements)
             r, patch = await plan(q, manifest, **options)
         else:
             r = await verify(q, **options)
